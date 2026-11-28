@@ -44,7 +44,12 @@
         </div>
         <div class="header-right">
           <div class="header-actions">
-            <button class="header-action-btn" type="button">
+            <button
+              class="header-action-btn"
+              type="button"
+              title="全局搜索"
+              @click="searchVisible = true"
+            >
               <el-icon><Search /></el-icon>
             </button>
             <MessageBell />
@@ -140,6 +145,8 @@
         <router-view :key="viewKey" />
       </el-main>
     </el-container>
+
+    <SearchPalette v-model="searchVisible" />
   </el-container>
 </template>
 
@@ -164,6 +171,7 @@ import {
 } from '@element-plus/icons-vue'
 import MenuItem from './components/MenuItem.vue'
 import MessageBell from '@/components/MessageBell.vue'
+import SearchPalette from '@/components/search/SearchPalette.vue'
 import { useMessageStore } from '@/stores/message.ts'
 
 const route = useRoute()
@@ -186,6 +194,7 @@ const avatarUrl = computed(() => {
 const isCollapse = ref(false)
 const refreshKey = ref(0)
 const isRestoringTabs = ref(true)
+const searchVisible = ref(false)
 // 使用 computed 让菜单路由响应式地跟随 store 的变化
 const menuRoutes = computed(() => userStore.menuRoutes || [])
 
