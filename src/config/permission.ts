@@ -114,6 +114,13 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
     { permissionCode: 'codegen:generator:frontend', visible: true }
   ],
 
+  // 检索配置
+  'searchSource': [
+    { permissionCode: 'search:source:view', visible: true },
+    { permissionCode: 'search:source:save', visible: true },
+    { permissionCode: 'search:source:sync', visible: true }
+  ],
+
   // 博客主申请
   'blogAuthor': [
     {

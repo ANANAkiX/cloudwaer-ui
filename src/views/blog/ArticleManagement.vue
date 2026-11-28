@@ -48,10 +48,11 @@ const query = reactive({
 const route = useRoute()
 const router = useRouter()
 
-// 支持从标签/分类管理跳入 ?tagId= / ?categoryId=
+// 支持从标签/分类管理跳入 ?tagId= / ?categoryId=；全局搜索跳入 ?keyword=
 onMounted(() => {
   if (route.query.tagId) query.tagId = String(route.query.tagId)
   if (route.query.categoryId) query.categoryId = String(route.query.categoryId)
+  if (route.query.keyword) query.keyword = String(route.query.keyword)
 })
 
 const statusMap: Record<number, string> = { 0: '草稿', 1: '已发布', 2: '已下线', 3: '待审核' }

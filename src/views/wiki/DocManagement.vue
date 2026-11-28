@@ -720,6 +720,13 @@ async function loadSpaces() {
     spaceId.value = String(spaces.value[0].id)
   }
   syncSpaceName()
+  // 全局搜索跳入：?spaceId=&docId= 优先打开指定文档
+  const docId = route.query.docId as string
+  if (spaceId.value && docId) {
+    await loadTree()
+    await openDocById(docId)
+    return
+  }
   if (spaceId.value) await loadTree({ autoReadme: true })
 }
 
@@ -779,6 +786,49 @@ async function onSelect(data: WikiDoc) {
   current.value = { ...detail, children: [], publicRead: detail.publicRead ?? null }
   await nextTick()
   await renderMermaidPreview()
+}
+
+/** 全局搜索跳入：按 docId 在树中定位并打开（打开精确节点，不强制跳 README） */
+async function openDocById(docId: string) {
+  if (!docId) return
+  if (!treeData.value.length) {
+    await loadTree()
+  }
+  let node = findById(treeData.value, docId)
+  if (!node) {
+    // 树未就绪或跨空间，重载后再找一次
+    await loadTree()
+    node = findById(treeData.value, docId)
+  }
+  if (!node) {
+    await loadTree({ autoReadme: true })
+    return
+  }
+  expandToNode(docId)
+  await nextTick()
+  treeRef.value?.setCurrentKey?.(node.id)
+  // 搜索深链：打开命中的节点本身（目录也先展示该节点），不绕去 README
+  const detail = await getWikiDocDetail(node.id!)
+  current.value = { ...detail, children: [], publicRead: detail.publicRead ?? null }
+  await nextTick()
+  treeRef.value?.setCurrentKey?.(node.id)
+  await renderMermaidPreview()
+}
+
+/** 沿 parentId 展开树到指定节点 */
+function expandToNode(docId: string) {
+  const chain: string[] = []
+  let cursor = findById(treeData.value, docId)
+  while (cursor) {
+    chain.unshift(String(cursor.id))
+    const pid = cursor.parentId == null ? '0' : String(cursor.parentId)
+    if (!pid || pid === '0') break
+    cursor = findById(treeData.value, pid)
+  }
+  for (const id of chain) {
+    const n = treeRef.value?.store?.nodesMap?.[id]
+    n?.expand?.()
+  }
 }
 
 const previewRef = ref<HTMLElement | null>(null)
@@ -1021,6 +1071,22 @@ function onImportDone() {
   resetImportPayload()
   loadTree({ autoReadme: true })
 }
+
+// 已在文档页时再次从全局搜索跳入（query 变化但组件未重挂）时响应 docId
+watch(
+  () => [route.query.spaceId, route.query.docId],
+  async ([sid, did]) => {
+    if (!did) return
+    const nextSpace = sid ? String(sid) : spaceId.value
+    if (nextSpace && nextSpace !== spaceId.value) {
+      spaceId.value = nextSpace
+      syncSpaceName()
+      await loadTree()
+    }
+    await openDocById(String(did))
+  },
+  { immediate: false }
+)
 
 onMounted(loadSpaces)
 </script>
