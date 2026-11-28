@@ -236,4 +236,53 @@ body {
   margin: 28px 0;
 }
 
+/* Mermaid 图：容器由 mermaid 注入 svg；源码态可读 */
+.markdown-body pre.mermaid {
+  background: color-mix(in srgb, var(--cw-text) 4%, var(--cw-surface));
+  border: 1px solid var(--cw-border);
+  padding: 16px;
+  text-align: center;
+  white-space: normal;
+  font-family: inherit;
+}
+
+.markdown-body pre.mermaid code {
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--el-text-color-secondary);
+}
+
+.markdown-body pre.mermaid.mermaid-rendered {
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+}
+
+.markdown-body pre.mermaid.mermaid-rendered code {
+  display: none;
+}
+
+.markdown-body pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.markdown-body pre.mermaid.mermaid-error {
+  border-color: var(--el-color-danger);
+}
+
+/* 整篇导入的 SVG 文档 */
+.markdown-body .wiki-svg-block {
+  margin: 16px 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.markdown-body .wiki-svg-block svg {
+  max-width: 100%;
+  height: auto;
+}
+
 

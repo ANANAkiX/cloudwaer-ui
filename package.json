@@ -20,6 +20,7 @@
     "element-plus": "^2.11.1",
     "js-beautify": "^1.15.1",
     "marked": "^17.0.0",
+    "mermaid": "^11.17.2",
     "pinia": "^2.1.7",
     "signature_pad": "^5.0.10",
     "vue": "^3.3.4",

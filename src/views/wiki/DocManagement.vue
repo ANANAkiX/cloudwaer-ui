@@ -112,6 +112,7 @@
               />
               <div
                 v-show="editMode !== 'edit'"
+                ref="previewRef"
                 class="md-preview markdown-body"
                 v-html="previewHtml"
                 @click="onPreviewClick"
@@ -135,7 +136,7 @@
         type="info"
         :closable="false"
         show-icon
-        title="选择文件 / ZIP 即按文件导入；选择或拖入文件夹则按目录建树。仅 md、markdown、txt"
+        title="选择文件 / ZIP 即按文件导入；选择或拖入文件夹则按目录建树。支持 md、markdown、txt、svg（含 Mermaid 图）"
         style="margin-bottom: 12px"
       />
       <el-form label-width="100px">
@@ -171,7 +172,7 @@
       <input
         ref="zipInputRef"
         type="file"
-        accept=".zip,.md,.markdown,.txt"
+        accept=".zip,.md,.markdown,.txt,.svg"
         multiple
         style="display: none"
         @change="onFilePick"
@@ -269,11 +270,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { EditPen, Plus } from '@element-plus/icons-vue'
-import { marked } from 'marked'
 import {
   createWikiShare,
   deleteWikiDoc,
@@ -289,6 +289,7 @@ import {
   type WikiImportResult,
   type WikiSpace
 } from '@/api/wiki'
+import { renderWikiHtmlIn, renderWikiMarkdown } from '@/utils/wikiMarkdown'
 import { checkButtonPermission } from '@/utils/permission'
 
 const can = (code: string) => checkButtonPermission('wikiDoc', code)
@@ -408,13 +409,7 @@ function findById(nodes: WikiDoc[], id: string): WikiDoc | null {
   return null
 }
 
-const previewHtml = computed(() => {
-  try {
-    return marked.parse(current.value?.content || '') as string
-  } catch {
-    return ''
-  }
-})
+const previewHtml = computed(() => renderWikiMarkdown(current.value?.content || ''))
 
 /** 路径索引：blog/overview → 节点 */
 const pathIndex = ref<Record<string, WikiDoc>>({})
@@ -422,9 +417,13 @@ const pathIndex = ref<Record<string, WikiDoc>>({})
 function titleToKey(title: string) {
   return (title || '')
     .trim()
+    .replace(/\\/g, '/')
     .replace(/\.md$/i, '')
     .replace(/\.markdown$/i, '')
     .replace(/\.txt$/i, '')
+    .replace(/\.svg$/i, '')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '')
 }
 
 function rebuildPathIndex() {
@@ -432,6 +431,7 @@ function rebuildPathIndex() {
   const walk = (nodes: WikiDoc[], prefix: string) => {
     nodes.forEach(n => {
       const key = titleToKey(n.title)
+      if (!key) return
       const full = prefix ? `${prefix}/${key}` : key
       map[full.toLowerCase()] = n
       map[key.toLowerCase()] = n // 根路径兜底（后写覆盖，仅用于歧义时优先全路径）
@@ -443,6 +443,7 @@ function rebuildPathIndex() {
   const walk2 = (nodes: WikiDoc[], prefix: string) => {
     nodes.forEach(n => {
       const key = titleToKey(n.title)
+      if (!key) return
       const full = prefix ? `${prefix}/${key}` : key
       map[full.toLowerCase()] = n
       if (n.children && n.children.length) walk2(n.children, full)
@@ -473,39 +474,144 @@ function currentDirPrefix(): string {
     if (pp === '0') break
     cur = byId[pp]
   }
-  return chain.join('/')
+  return chain.filter(Boolean).join('/')
+}
+
+/** 解析 `../` `./` 与绝对 `/`，得到相对根的路径 key */
+function resolveHrefPath(hrefPath: string, currentDir: string): string {
+  const normalized = hrefPath.replace(/\\/g, '/')
+  let parts: string[]
+  if (normalized.startsWith('/')) {
+    parts = normalized.split('/')
+  } else if (
+    normalized.startsWith('../') ||
+    normalized.startsWith('./') ||
+    normalized === '..' ||
+    normalized === '.'
+  ) {
+    const base = currentDir ? currentDir.split('/').filter(Boolean) : []
+    parts = ['/', ...base, ...normalized.split('/')]
+  } else {
+    // 无相对前缀：先按「从根」语义（wiki 常见 platform/overview），调用方再尝试相对当前目录
+    parts = ['/', ...normalized.split('/')]
+  }
+  const stack: string[] = []
+  for (const p of parts) {
+    if (!p || p === '.') continue
+    if (p === '..') {
+      stack.pop()
+      continue
+    }
+    stack.push(p)
+  }
+  // stack[0] 可能是 ''（来自前导 /），去掉
+  return titleToKey(stack.filter(Boolean).join('/'))
+}
+
+function lookupExact(map: Record<string, WikiDoc>, key: string): WikiDoc | null {
+  if (!key) return null
+  const k = key.toLowerCase()
+  const hit = map[k]
+  if (!hit) return null
+  // 短名（无 /）：若树里有多篇同名文档，索引里的短名可能被覆盖，禁止误用
+  if (!k.includes('/')) {
+    const ids = new Set<string>()
+    for (const fk of Object.keys(map)) {
+      if (fk === k || fk.endsWith(`/${k}`)) {
+        const id = map[fk]?.id
+        if (id != null) ids.add(String(id))
+      }
+    }
+    if (ids.size > 1) return null
+  }
+  return hit
+}
+
+/** 目录节点打开 README 或首个子文档 */
+function openableTarget(doc: WikiDoc): WikiDoc {
+  if (isReadme(doc)) return doc
+  const readme = findChildReadme(doc)
+  if (readme) return readme
+  if (doc.children && doc.children.length) {
+    return doc.children[0]
+  }
+  return doc
 }
 
 function resolveDocByHref(href: string): WikiDoc | null {
   if (!href) return null
-  // 去掉锚点/查询
   let raw = href.split('#')[0].split('?')[0].trim()
   if (!raw) return null
-  // 外链不处理
   if (/^(https?:|mailto:|javascript:)/i.test(raw)) return null
-  raw = decodeURIComponent(raw)
-  raw = raw.replace(/^\.\//, '')
-  const key = titleToKey(raw).toLowerCase()
-  const full = key.replace(/^\//, '')
+  try {
+    raw = decodeURIComponent(raw)
+  } catch {
+    /* 非法编码按原串 */
+  }
+  raw = raw.replace(/\\/g, '/')
+  if (!raw || raw === '.' || raw === '..') return null
+
   const map = pathIndex.value
-  // 1) 相对当前目录
   const dir = currentDirPrefix()
-  if (dir) {
-    const rel = `${dir}/${full}`.toLowerCase()
-    if (map[rel]) return map[rel]
+  const isRelativePrefix = raw.startsWith('../') || raw.startsWith('./') || raw.startsWith('/')
+  const candidates: string[] = []
+
+  if (isRelativePrefix) {
+    candidates.push(resolveHrefPath(raw, dir))
+    if (raw.startsWith('/')) {
+      candidates.push(titleToKey(raw))
+    } else if (dir) {
+      const withoutDot = raw.replace(/^(\.\.\/)+/, '').replace(/^\.\//, '')
+      if (withoutDot) candidates.push(titleToKey(withoutDot))
+    }
+  } else {
+    candidates.push(titleToKey(raw))
+    if (dir) candidates.push(resolveHrefPath(`./${raw}`, dir))
   }
-  // 2) 从根的完整路径
-  if (map[full]) return map[full]
-  // 3) 文件名匹配（唯一时）
-  const base = full.split('/').pop() || full
-  const hits = Object.keys(map).filter(k => k === base || k.endsWith(`/${base}`))
-  if (hits.length === 1) return map[hits[0]]
-  // 4) 同目录下仅按文件名
-  if (dir) {
-    const relHits = Object.keys(map).filter(k => k === `${dir}/${base}`.toLowerCase())
-    if (relHits.length >= 1) return map[relHits[0]]
+
+  const seen = new Set<string>()
+  const keys = candidates.map(c => c.toLowerCase()).filter(k => {
+    if (!k || seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+
+  for (const k of keys) {
+    const hit = lookupExact(map, k)
+    if (hit) return openableTarget(hit)
   }
-  return hits.length ? map[hits[0]] : null
+
+  const base = titleToKey(raw.split('/').pop() || raw).toLowerCase()
+  if (base) {
+    if (dir) {
+      const sameDir = lookupExact(map, `${dir}/${base}`)
+      if (sameDir) return openableTarget(sameDir)
+    }
+    const hits = Object.keys(map).filter(k => k === base || k.endsWith(`/${base}`))
+    // 全路径去重（同一文档可能 short+full 双 key）
+    const byId = new Map<string, WikiDoc>()
+    hits.forEach(h => {
+      const d = map[h]
+      if (d?.id != null) byId.set(String(d.id), d)
+    })
+    if (byId.size === 1) return openableTarget([...byId.values()][0])
+    if (byId.size > 1 && dir) {
+      const underDir = [...byId.values()].filter(d => {
+        // 同目录：用 full path 前缀判断
+        return hits.some(h => h.startsWith(`${dir}/`) && map[h]?.id === d.id)
+      })
+      if (underDir.length === 1) return openableTarget(underDir[0])
+    }
+    if (byId.size > 1) return null // 歧义不误跳
+  }
+
+  for (const k of keys) {
+    const dirNode = lookupExact(map, k)
+    if (dirNode?.children?.length) {
+      return openableTarget(dirNode)
+    }
+  }
+  return null
 }
 
 async function onPreviewClick(e: MouseEvent) {
@@ -671,7 +777,28 @@ async function onSelect(data: WikiDoc) {
   }
   const detail = await getWikiDocDetail(target.id!)
   current.value = { ...detail, children: [], publicRead: detail.publicRead ?? null }
+  await nextTick()
+  await renderMermaidPreview()
 }
+
+const previewRef = ref<HTMLElement | null>(null)
+
+async function renderMermaidPreview() {
+  await nextTick()
+  const el = (document.querySelector('.wiki-doc-page .md-preview') as HTMLElement | null) || previewRef.value
+  await renderWikiHtmlIn(el)
+}
+
+watch(
+  () => current.value?.content,
+  () => {
+    void renderMermaidPreview()
+  }
+)
+
+watch(previewHtml, () => {
+  void renderMermaidPreview()
+})
 
 function openCreate(parentId?: string | number) {
   createForm.title = ''
@@ -790,7 +917,7 @@ function addFile(file: File, relPath?: string) {
     importZipFile.value = file
     return
   }
-  if (!/\.(md|markdown|txt)$/i.test(name)) return
+  if (!/\.(md|markdown|txt|svg)$/i.test(name)) return
   importFiles.value.push(file)
   importPaths.value.push(rel)
 }

@@ -74,6 +74,7 @@
           />
           <div
             v-show="!canEdit || mode !== 'edit'"
+            ref="bodyRef"
             class="markdown-body"
             v-html="html"
           />
@@ -91,11 +92,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { marked } from 'marked'
 import { accessWikiShare, updateWikiViaShare, type WikiShareAccess } from '@/api/wiki'
+import { renderWikiHtmlIn, renderWikiMarkdown } from '@/utils/wikiMarkdown'
 
 const route = useRoute()
 const token = String(route.params.token || '')
@@ -115,12 +116,17 @@ const mode = ref<'preview' | 'edit' | 'split'>('preview')
 const accessLevel = computed(() => data.value?.accessLevel || 0)
 const canEdit = computed(() => accessLevel.value === 2)
 
-const html = computed(() => {
-  try {
-    return marked.parse(content.value || '') as string
-  } catch {
-    return ''
-  }
+const html = computed(() => renderWikiMarkdown(content.value || ''))
+
+const bodyRef = ref<HTMLElement | null>(null)
+
+async function renderPreview() {
+  await nextTick()
+  await renderWikiHtmlIn(bodyRef.value)
+}
+
+watch(html, () => {
+  void renderPreview()
 })
 
 function applyData(res: WikiShareAccess) {
@@ -203,7 +209,10 @@ async function save() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  await renderPreview()
+})
 </script>
 
 <style scoped>
