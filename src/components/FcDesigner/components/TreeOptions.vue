@@ -162,6 +162,6 @@ export default defineComponent({
     width: 90px;
     padding-right: 2px;
     padding-left: 1px;
-    background: #fff;
+    background: var(--cw-surface);
 }
 </style>

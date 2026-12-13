@@ -832,7 +832,7 @@ const onDialogOpened = () => {
   font-size: 14px;
   margin: 0;
   padding: 0; /* 彻底移除 pre 的内边距 */
-  background: #f8f8f8;
+  background: var(--cw-control-bg);
   border-radius: 4px;
 }
 .code-preview .hljs {

@@ -600,14 +600,10 @@ defineExpose({ fitView, fitContent, zoomIn, zoomOut })
   stroke-width: 3;
   filter: drop-shadow(0 0 8px rgba(59,130,246,0.4));
 }
-.node-pending .node-shape {
-  stroke: #d0d4dd;
-  stroke-dasharray: 4 2;
-}
 .node-selected .node-shape {
   stroke: #3b82f6;
   stroke-width: 3;
-  filter: drop-shadow(0 2px 8px rgba(59, 130, 246, 0.3));
+  filter: drop-shadow(0 2px 8px rgba(59,130,246,0.3));
 }
 
 .node-start .node-shape { fill: #dcfce7; stroke: #22c55e; }
@@ -620,6 +616,31 @@ defineExpose({ fitView, fitContent, zoomIn, zoomOut })
 .node-trigger .node-shape { fill: #f0fdf4; stroke: #10b981; }
 .node-service .node-shape { fill: #f5f3ff; stroke: #8b5cf6; }
 .node-sub_process .node-shape { fill: #f1f5f9; stroke: #64748b; }
+
+/* 未到达置灰：必须在节点类型配色之后，否则被 type 色覆盖 */
+.flow-node.node-pending .node-shape,
+.flow-node.node-pending.node-start .node-shape,
+.flow-node.node-pending.node-end .node-shape,
+.flow-node.node-pending.node-user_task .node-shape,
+.flow-node.node-pending.node-cc .node-shape,
+.flow-node.node-pending.node-condition .node-shape,
+.flow-node.node-pending.node-parallel .node-shape,
+.flow-node.node-pending.node-timer .node-shape,
+.flow-node.node-pending.node-trigger .node-shape,
+.flow-node.node-pending.node-service .node-shape,
+.flow-node.node-pending.node-sub_process .node-shape {
+  fill: #e8eaed;
+  stroke: #b0b6bf;
+  stroke-dasharray: 4 2;
+  filter: none;
+}
+.flow-node.node-pending .node-icon,
+.flow-node.node-pending .node-label {
+  opacity: 0.45;
+}
+.flow-node.node-pending .node-anchor {
+  opacity: 0.3;
+}
 
 .node-icon { font-size: 16px; }
 .node-label { font-size: 11px; fill: var(--ink, #333); pointer-events: none; }

@@ -296,7 +296,7 @@ export default {
 <style>
 ._fc-table-form {
     overflow: auto;
-    color: #666666;
+    color: var(--el-text-color-secondary);
 }
 
 ._fc-table-form .form-create td .el-form-item {

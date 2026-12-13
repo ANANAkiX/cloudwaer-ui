@@ -401,5 +401,5 @@ onMounted(fetchPage)
 .card-actions { display: flex; gap: 10px; align-items: center; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 .items-card { margin-top: 0; }
-.selected-label { color: #606266; }
+.selected-label { color: var(--el-text-color-secondary); }
 </style>

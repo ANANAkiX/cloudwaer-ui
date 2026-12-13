@@ -2,7 +2,10 @@
   <div class="wiki-share-page">
     <div class="share-shell">
       <header class="share-head">
-        <div class="brand">Cloudwaer Wiki</div>
+        <div class="brand">
+          <img src="@/assets/logo.png" alt="" class="brand-logo" />
+          <span>Cloudwaer Wiki</span>
+        </div>
         <div class="meta">
           <el-tag v-if="accessLevel === 1" size="small" type="info">只读</el-tag>
           <el-tag v-else-if="accessLevel === 2" size="small" type="warning">可写</el-tag>
@@ -240,6 +243,14 @@ onMounted(async () => {
 }
 .brand {
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 .meta {
   display: flex;

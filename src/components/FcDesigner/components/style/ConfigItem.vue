@@ -65,7 +65,7 @@ export default defineComponent({
     width: 100%;
     flex-direction: column;
     font-size: 12px;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     margin-bottom: 10px;
 }
 
@@ -79,7 +79,7 @@ export default defineComponent({
     display: flex;
     align-items: center;
     font-size: 12px;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-ci-con {

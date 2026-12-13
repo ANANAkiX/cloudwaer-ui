@@ -931,15 +931,15 @@ export default defineComponent({
 ._fd-table-context-menu {
     position: fixed;
     display: block;
-    background-color: white;
-    border: 1px solid #ddd;
+    background-color: var(--cw-surface);
+    border: 1px solid var(--cw-border);
     z-index: 1905;
     min-width: 120px;
     font-size: 14px;
     box-shadow: 0px 1px 10px 0px rgba(0, 0, 0, 0.1);
     border-radius: 6px;
     padding: 6px 0;
-    color: #666666;
+    color: var(--el-text-color-regular);
 }
 
 ._fd-table-context-menuitem {

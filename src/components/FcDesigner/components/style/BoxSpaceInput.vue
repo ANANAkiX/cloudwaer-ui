@@ -198,7 +198,7 @@ html.dark ._fd-box-space-input ._padding, ._fd-box-space-input ._margin {
 ._fd-box-space-input ._fd-input:hover, ._fd-box-space-input ._fd-input:focus {
     background-color: #ECECEC;
     opacity: 0.9;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-box-space-input ._fd-left, ._fd-box-space-input ._fd-right {
@@ -251,7 +251,7 @@ html.dark ._fd-box-space-input ._padding, ._fd-box-space-input ._margin {
 
 ._fd-box-space-input ._padding .fc-icon {
     cursor: pointer;
-    color: #262626;
+    color: var(--cw-text);
     font-size: 12px;
 }
 

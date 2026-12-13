@@ -175,36 +175,36 @@ const handleDialogClose = () => {
   align-items: center;
   justify-content: center;
   padding: 16px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--el-border-color);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.3s;
-  background-color: #fff;
+  background-color: var(--cw-surface);
 }
 
 .icon-item:hover {
-  border-color: #409eff;
-  background-color: #ecf5ff;
+  border-color: var(--cw-accent);
+  background-color: var(--cw-control-bg-hover);
   transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(31, 111, 235, 0.2);
 }
 
 .icon-item.active {
-  border-color: #409eff;
-  background-color: #ecf5ff;
-  color: #409eff;
+  border-color: var(--cw-accent);
+  background-color: var(--cw-control-bg-hover);
+  color: var(--cw-accent);
 }
 
 .icon-name {
   margin-top: 8px;
   font-size: 12px;
-  color: #606266;
+  color: var(--el-text-color-secondary);
   text-align: center;
   word-break: break-all;
 }
 
 .icon-item.active .icon-name {
-  color: #409eff;
+  color: var(--cw-accent);
   font-weight: 500;
 }
 </style>

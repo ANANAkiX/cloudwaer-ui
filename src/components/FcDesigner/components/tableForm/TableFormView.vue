@@ -22,8 +22,8 @@ export default defineComponent({
 ._fd-table-form {
     min-height: 130px;
     width: 100%;
-    border: 1px solid #ECECEC;
-    background: #fff;
+    border: 1px solid var(--cw-border);
+    background: var(--cw-surface);
 }
 
 ._fc-child-empty {

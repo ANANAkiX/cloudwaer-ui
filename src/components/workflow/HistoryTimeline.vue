@@ -2,7 +2,7 @@
   <div class="history-timeline">
     <el-timeline>
       <el-timeline-item
-        v-for="item in history"
+        v-for="item in sortedHistory"
         :key="item.id"
         :timestamp="formatTime(item.createTime)"
         :type="getTimelineType(item.action)"
@@ -28,12 +28,28 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Connection } from '@element-plus/icons-vue'
 import type { WorkflowHistory } from '@/api/workflow'
 
-defineProps<{
+const props = defineProps<{
   history: WorkflowHistory[]
 }>()
+
+/** 时间升序；同秒时「发起/创建」优先，再按 id，避免发起节点落在中间 */
+const sortedHistory = computed(() => {
+  const list = [...(props.history || [])]
+  const rank = (h: WorkflowHistory) => (h.action === 'start' || h.action === 'create' ? 0 : 1)
+  return list.sort((a, b) => {
+    const ta = String(a.createTime || '')
+    const tb = String(b.createTime || '')
+    if (ta !== tb) return ta < tb ? -1 : 1
+    const ra = rank(a)
+    const rb = rank(b)
+    if (ra !== rb) return ra - rb
+    return Number(a.id || 0) - Number(b.id || 0)
+  })
+})
 
 function formatTime(time?: string): string {
   if (!time) return ''

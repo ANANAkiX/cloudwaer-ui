@@ -44,7 +44,7 @@ const goBack = () => {
   justify-content: center;
   min-height: calc(100vh - 60px);
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: var(--cw-bg);
 }
 
 .not-found-card {
@@ -60,7 +60,7 @@ const goBack = () => {
 .error-code {
   font-size: 120px;
   font-weight: bold;
-  color: #409eff;
+  color: var(--cw-accent);
   line-height: 1;
   margin-bottom: 20px;
 }
@@ -68,13 +68,13 @@ const goBack = () => {
 .error-title {
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--cw-text);
   margin-bottom: 16px;
 }
 
 .error-description {
   font-size: 16px;
-  color: #606266;
+  color: var(--el-text-color-secondary);
   margin-bottom: 32px;
 }
 

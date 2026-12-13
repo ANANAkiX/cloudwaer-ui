@@ -17,7 +17,7 @@ const iframeUrl = computed(() => (route.meta?.iframeUrl as string) || '')
   position: relative;
   width: 100%;
   height: calc(100vh - 120px);
-  background: #fff;
+  background: var(--cw-surface);
 }
 .iframe-wrapper iframe {
   position: absolute;

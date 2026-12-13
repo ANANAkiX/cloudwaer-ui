@@ -1,6 +1,7 @@
 <template>
   <div class="login-container">
     <div class="login-box">
+      <img :src="brandLogo" alt="Cloudwaer" class="brand-logo" />
       <h2 class="title">Cloudwaer管理系统</h2>
       <el-form :model="loginForm" :rules="rules" ref="loginFormRef" class="login-form">
         <el-form-item>
@@ -87,18 +88,23 @@
 </template>
 
 <script setup lang="ts">
-import {ref, reactive, onMounted} from 'vue'
+import {ref, reactive, onMounted, computed} from 'vue'
 import {useRouter} from 'vue-router'
 import {useUserStore} from '@/stores/user'
+import {useAppStore} from '@/stores/app'
 import {FormInstance, FormRules} from 'element-plus'
 import {message} from '@/api/request.ts'
 import {getCaptcha} from '@/api/captcha'
 import {getPublicSettings, getOauthAuthorizeUrl, type PublicSettings} from '@/api/auth.ts'
 import {LOGIN_CAPTCHA_FORCE_OFF, LOGIN_CAPTCHA_FORCE_ON} from '@/config/app'
 import {rsaEncryptWithPublicKey} from '@/utils/rsa.ts'
+import logoLight from '@/assets/logo.png'
+import logoDark from '@/assets/logo-white.png'
 
 const router = useRouter()
 const userStore = useUserStore()
+const appStore = useAppStore()
+const brandLogo = computed(() => (appStore.theme === 'dark' ? logoDark : logoLight))
 
 const loginFormRef = ref<FormInstance | null>(null)
 const loading = ref<boolean>(false)
@@ -278,18 +284,35 @@ const handleLogin = async (): Promise<void> => {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
+html.dark .login-container {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #1a1633 100%);
+}
+
 .login-box {
   width: 400px;
   padding: 40px;
-  background: white;
+  background: var(--cw-surface);
+  border: 1px solid var(--cw-border);
   border-radius: 10px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+html.dark .login-box {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+.brand-logo {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  object-fit: contain;
 }
 
 .title {
   text-align: center;
   margin-bottom: 30px;
-  color: #333;
+  color: var(--cw-text);
   font-size: 24px;
 }
 
@@ -322,8 +345,9 @@ const handleLogin = async (): Promise<void> => {
 .captcha-img {
   height: 40px;
   cursor: pointer;
-  border: 1px solid #eee;
+  border: 1px solid var(--cw-border);
   border-radius: 4px;
+  background: var(--cw-control-bg);
 }
 
 .captcha-refresh {

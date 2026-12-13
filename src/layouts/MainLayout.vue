@@ -3,7 +3,7 @@
     <!-- 左侧菜单栏 -->
     <el-aside :width="isCollapse ? '64px' : '220px'" class="sidebar">
       <div class="logo">
-        <div class="logo-icon">C</div>
+        <img src="@/assets/logo-white.png" alt="Cloudwaer" class="logo-icon" />
         <span v-if="!isCollapse" class="logo-text">Cloudwaer</span>
       </div>
       <el-menu
@@ -420,14 +420,7 @@ html.dark .logo {
 .logo-icon {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #2f7bff, #57b0ff);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
+  object-fit: contain;
   flex-shrink: 0;
 }
 
@@ -662,7 +655,7 @@ html.dark .settings-label {
   cursor: pointer;
   display: flex;
   align-items: center;
-  border: 1px solid #eef1f6;
+  border: 1px solid var(--cw-border);
   padding: 2px;
   border-radius: 999px;
   transition: box-shadow 0.2s ease;

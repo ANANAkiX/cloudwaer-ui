@@ -338,7 +338,7 @@ export default defineComponent({
     margin-left: 15px;
     border: 1px solid #ececec;
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--cw-surface);
 }
 
 ._fd-fetch-preview-header {
@@ -347,14 +347,14 @@ export default defineComponent({
     align-items: center;
     padding: 12px 15px;
     border-bottom: 1px solid #ececec;
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     border-radius: 6px 6px 0 0;
 }
 
 ._fd-fetch-preview-title {
     font-size: 14px;
     font-weight: 500;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-fetch-preview-content {
@@ -395,7 +395,7 @@ export default defineComponent({
 }
 
 ._fd-fetch-preview-data {
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     border: 1px solid #ececec;
     border-radius: 4px;
     padding: 10px;
@@ -407,7 +407,7 @@ export default defineComponent({
     margin: 0;
     font-size: 12px;
     line-height: 1.4;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
     white-space: pre-wrap;
     word-break: break-word;

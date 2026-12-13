@@ -377,15 +377,15 @@ watch(actions, (newActions) => {
 .action-item {
   margin-bottom: 20px;
   padding: 15px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--el-border-color);
   border-radius: 6px;
-  background-color: #fafafa;
+  background-color: var(--el-fill-color-light);
 }
 
 .action-params {
   margin-top: 15px;
   padding: 15px;
-  background-color: #fff;
+  background-color: var(--cw-surface);
   border-radius: 4px;
 }
 

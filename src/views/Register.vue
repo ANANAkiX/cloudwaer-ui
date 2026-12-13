@@ -1,6 +1,7 @@
 <template>
   <div class="register-container">
     <div class="register-box">
+      <img :src="brandLogo" alt="Cloudwaer" class="brand-logo" />
       <h2 class="title">{{ hasTicket ? 'Cloudwaer管理系统' : '注册账号' }}</h2>
       <div v-if="hasTicket" class="oauth-intro">
         <el-avatar v-if="avatar" :size="56" :src="avatar" class="oauth-avatar" />
@@ -71,13 +72,19 @@
 </template>
 
 <script setup lang="ts">
-import {ref, reactive, onMounted, onUnmounted} from 'vue'
+import {ref, reactive, onMounted, onUnmounted, computed} from 'vue'
 import {onBeforeRouteLeave, useRouter} from 'vue-router'
 import {useUserStore} from '@/stores/user'
+import {useAppStore} from '@/stores/app'
 import {FormInstance, FormRules} from 'element-plus'
 import {message} from '@/api/request.ts'
 import {getPublicSettings, oauthRegister, register, type PublicSettings} from '@/api/auth.ts'
 import {rsaEncryptWithPublicKey} from '@/utils/rsa.ts'
+import logoLight from '@/assets/logo.png'
+import logoDark from '@/assets/logo-white.png'
+
+const appStore = useAppStore()
+const brandLogo = computed(() => (appStore.theme === 'dark' ? logoDark : logoLight))
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -261,6 +268,18 @@ const handleRegister = async (): Promise<void> => {
   border: 1px solid var(--cw-border);
   border-radius: 10px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+html.dark .register-box {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+.brand-logo {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  object-fit: contain;
 }
 
 .title {

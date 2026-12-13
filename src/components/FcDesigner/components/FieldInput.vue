@@ -148,7 +148,7 @@ export default defineComponent({
     width: 25px;
     padding: 0;
     margin: 0;
-    color: #606266;
+    color: var(--el-text-color-secondary);
     cursor: pointer;
 }
 </style>

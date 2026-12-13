@@ -256,7 +256,7 @@ export default {
 <style scoped>
 ._fd-markdown-renderer {
     line-height: 1.6;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 /* 标题样式 */
@@ -268,7 +268,7 @@ export default {
 ._fd-markdown-renderer :deep(h6) {
     margin: 16px 0 8px 0;
     font-weight: 600;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-markdown-renderer :deep(h1) {
@@ -323,13 +323,13 @@ export default {
     margin: 16px 0;
     padding: 12px 16px;
     border-left: 4px solid #2e73ff;
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     border-radius: 0 8px 8px 0;
 }
 
 ._fd-markdown-renderer :deep(blockquote p) {
     margin: 0;
-    color: #666666;
+    color: var(--el-text-color-secondary);
 }
 
 /* 表格样式 */
@@ -347,13 +347,13 @@ export default {
 }
 
 ._fd-markdown-renderer :deep(th) {
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     font-weight: 600;
 }
 
 /* 行内代码样式 */
 ._fd-markdown-renderer :deep(code) {
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
@@ -366,14 +366,14 @@ export default {
     position: relative;
     border-radius: 8px;
     border: 1px solid #ececec;
-    background: #ececec;
+    background: var(--cw-border);
 }
 
 /* 代码块样式 */
 ._fd-markdown-renderer :deep(.code-block-container pre) {
     margin: 0;
     padding: 16px;
-    background: #ececec;
+    background: var(--cw-border);
     max-height: 800px;
     overflow: auto;
 }
@@ -381,7 +381,7 @@ export default {
 ._fd-markdown-renderer :deep(.code-block-container code) {
     background: none;
     padding: 0;
-    color: #262626;
+    color: var(--cw-text);
     font-size: 13px;
     line-height: 1.5;
 }
@@ -395,7 +395,7 @@ export default {
     justify-content: space-between;
     gap: 8px;
     padding: 8px 12px;
-    background: #ececec;
+    background: var(--cw-border);
     border-bottom: 1px solid #ececec;
     height: 40px;
     box-sizing: border-box;
@@ -411,7 +411,7 @@ export default {
 ._fd-markdown-renderer :deep(.code-language) {
     font-size: 12px;
     font-weight: 500;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -424,15 +424,15 @@ export default {
     border: none;
     background: transparent;
     border-radius: 4px;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     cursor: pointer;
     transition: all 0.2s ease;
     font-size: 12px;
 }
 
 ._fd-markdown-renderer :deep(.code-action-item:hover) {
-    background: #ffffff;
-    color: #262626;
+    background: var(--cw-surface);
+    color: var(--cw-text);
 }
 
 ._fd-markdown-renderer :deep(.code-action-item.is-primary) {
@@ -451,8 +451,8 @@ export default {
 
 /* 代码高亮样式 */
 ._fd-markdown-renderer :deep(.hljs) {
-    background: #ffffff !important;
-    color: #262626 !important;
+    background: var(--cw-surface) !important;
+    color: var(--cw-text) !important;
 }
 
 /* 链接样式 */
@@ -468,12 +468,12 @@ export default {
 /* 强调样式 */
 ._fd-markdown-renderer :deep(strong) {
     font-weight: 600;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-markdown-renderer :deep(em) {
     font-style: italic;
-    color: #666666;
+    color: var(--el-text-color-secondary);
 }
 
 /* 行级差异样式 */
@@ -490,7 +490,7 @@ export default {
 ._fd-markdown-renderer :deep(.diff-line-number) {
     width: 30px;
     padding: 4px;
-    background: #ececec;
+    background: var(--cw-border);
     color: #aaaaaa;
     text-align: right;
     font-size: 11px;
@@ -516,7 +516,7 @@ export default {
 }
 
 ._fd-markdown-renderer :deep(.diff-same-line) {
-    color: #262626;
+    color: var(--cw-text);
     padding: 2px 4px;
 }
 

@@ -84,7 +84,7 @@ export default defineComponent({
 ._fc-json-preview {
     display: flex;
     width: 100%;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fc-json-preview .CodeMirror {

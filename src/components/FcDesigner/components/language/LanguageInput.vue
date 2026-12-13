@@ -140,7 +140,7 @@ export default defineComponent({
     font-weight: 500;
     padding-top: 10px;
     overflow: auto;
-    color: #262626;
+    color: var(--cw-text);
     position: absolute;
     top: 0;
     left: 0;

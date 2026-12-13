@@ -535,16 +535,16 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: color-mix(in srgb, var(--cw-text) 5%, var(--cw-surface));
 }
 .cover.success {
-  background: #e6f7ef;
+  background: color-mix(in srgb, #10b981 14%, var(--cw-surface));
 }
 .cover.info {
-  background: #f0f2f5;
+  background: color-mix(in srgb, var(--cw-text) 8%, var(--cw-surface));
 }
 .cover.warning {
-  background: #fff7e6;
+  background: color-mix(in srgb, #f59e0b 16%, var(--cw-surface));
 }
 .cover img {
   width: 100%;

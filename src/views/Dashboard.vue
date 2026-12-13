@@ -105,7 +105,7 @@ async function onApply() {
 .card-header {
   font-size: 18px;
   font-weight: bold;
-  color: #303133;
+  color: var(--cw-text);
 }
 
 .welcome-content {
@@ -114,19 +114,19 @@ async function onApply() {
 
 .welcome-content h2 {
   margin: 0 0 10px 0;
-  color: #409EFF;
+  color: var(--cw-accent);
   font-size: 24px;
 }
 
 .welcome-content p {
   margin: 10px 0;
-  color: #606266;
+  color: var(--el-text-color-secondary);
   font-size: 16px;
 }
 
 .apply-tip {
   margin: 0 0 12px;
-  color: #606266;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
   line-height: 1.6;
 }

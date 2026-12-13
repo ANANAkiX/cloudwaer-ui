@@ -541,7 +541,7 @@ export default {
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: #ffffff;
+    background: var(--cw-surface);
     border-radius: 8px;
     overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -555,7 +555,7 @@ export default {
     padding: 0 20px;
     height: 40px;
     border-bottom: 1px solid #ececec;
-    background: #ffffff;
+    background: var(--cw-surface);
 }
 
 ._fd-ai-title {
@@ -566,7 +566,7 @@ export default {
 
 ._fd-ai-name {
     font-weight: 600;
-    color: #262626;
+    color: var(--cw-text);
     font-size: 14px;
 }
 
@@ -581,7 +581,7 @@ export default {
     border: none;
     background: transparent;
     border-radius: 3px;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -591,8 +591,8 @@ export default {
 }
 
 ._fd-ai-action-btn:hover {
-    background: #f5f5f5;
-    color: #262626;
+    background: var(--cw-control-bg);
+    color: var(--cw-text);
     opacity: 1;
 }
 
@@ -616,7 +616,7 @@ export default {
 ._fd-ai-welcome {
     text-align: center;
     padding: 20px;
-    color: #666666;
+    color: var(--el-text-color-secondary);
     max-width: 600px;
     margin: 0 auto;
 }
@@ -633,7 +633,7 @@ export default {
     width: 64px;
     height: 64px;
     margin: 0 auto 20px;
-    background-color: #f5f5f5;
+    background-color: var(--cw-control-bg);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -642,7 +642,7 @@ export default {
 
 ._fd-ai-welcome h3 {
     margin: 0 0 12px;
-    color: #262626;
+    color: var(--cw-text);
     font-size: 24px;
     font-weight: 600;
 }
@@ -651,7 +651,7 @@ export default {
     margin: 0 0 32px;
     font-size: 16px;
     line-height: 1.6;
-    color: #666666;
+    color: var(--el-text-color-secondary);
 }
 
 /* 建议问题样式 */
@@ -669,7 +669,7 @@ export default {
 ._fd-ai-suggestions-header span {
     font-size: 14px;
     font-weight: 500;
-    color: #262626;
+    color: var(--cw-text);
 }
 
 ._fd-ai-refresh-btn {
@@ -687,8 +687,8 @@ export default {
 }
 
 ._fd-ai-refresh-btn:hover {
-    background: #f5f5f5;
-    color: #262626;
+    background: var(--cw-control-bg);
+    color: var(--cw-text);
 }
 
 ._fd-ai-suggestions-list {
@@ -701,8 +701,8 @@ export default {
     padding: 12px 16px;
     border: 1px solid #ececec;
     border-radius: 12px;
-    background: #f5f5f5;
-    color: #262626;
+    background: var(--cw-control-bg);
+    color: var(--cw-text);
     font-size: 14px;
     text-align: left;
     cursor: pointer;
@@ -712,7 +712,7 @@ export default {
 
 ._fd-ai-suggestion-item:hover {
     border-color: #2e73ff;
-    background: #ffffff;
+    background: var(--cw-surface);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -749,7 +749,7 @@ export default {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background-color: #f5f5f5;
+    background-color: var(--cw-control-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -779,8 +779,8 @@ export default {
 }
 
 ._fd-ai-message-bubble--ai {
-    background: #f5f5f5;
-    color: #262626;
+    background: var(--cw-control-bg);
+    color: var(--cw-text);
     border-bottom-left-radius: 4px;
 }
 
@@ -917,8 +917,8 @@ export default {
 }
 
 ._fd-ai-thinking-step--active {
-    color: #262626;
-    background: #ffffff;
+    color: var(--cw-text);
+    background: var(--cw-surface);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     transform: translateX(2px);
     border: 0 none;
@@ -938,7 +938,7 @@ export default {
     position: relative;
     z-index: 1;
     color: #aaaaaa;
-    background: #ececec;
+    background: var(--cw-border);
     border-radius: 50%;
     width: 20px;
     height: 20px;
@@ -1003,7 +1003,7 @@ export default {
 /* 输入区域样式 */
 ._fd-ai-input {
     padding: 20px 24px;
-    background: #ffffff;
+    background: var(--cw-surface);
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -1014,7 +1014,7 @@ export default {
     display: flex;
     align-items: flex-end;
     gap: 12px;
-    background: #f5f5f5;
+    background: var(--cw-control-bg);
     border-radius: 15px;
     padding: 12px 16px;
     border: 1px solid #ececec;
@@ -1037,7 +1037,7 @@ export default {
     outline: none;
     font-size: 15px;
     line-height: 1.6;
-    color: #262626;
+    color: var(--cw-text);
     min-height: 24px;
     max-height: 120px;
     font-family: inherit;
@@ -1106,7 +1106,7 @@ export default {
 }
 
 ._fd-ai-content::-webkit-scrollbar-thumb {
-    background: #ececec;
+    background: var(--cw-border);
     border-radius: 3px;
     opacity: 0;
     transition: opacity 0.3s ease;

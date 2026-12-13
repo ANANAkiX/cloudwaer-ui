@@ -209,7 +209,7 @@
                                             <i class="fc-icon icon-edit2" style="font-size: 12px;color:#fff;"></i>
                                         </template>
                                         <template #inactive-action>
-                                            <i class="fc-icon icon-edit2" style="font-size: 12px;color:#333;"></i>
+                                            <i class="fc-icon icon-edit2" style="font-size: 12px;color: var(--cw-text);"></i>
                                         </template>
                                     </el-switch>
                                 </div>

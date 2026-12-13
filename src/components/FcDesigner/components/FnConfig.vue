@@ -213,7 +213,7 @@ export default defineComponent({
     display: flex;
     padding: 5px 15px;
     border-bottom: 1px solid #eee;
-    background: #f8f9ff;
+    background: var(--cw-control-bg);
     align-items: center;
 }
 
@@ -252,8 +252,8 @@ export default defineComponent({
 }
 
 ._fd-fn-list-l .el-menu-item.is-active {
-    background: #e4e7ed;
-    color: #303133;
+    background: var(--cw-control-bg-hover);
+    color: var(--cw-text);
 }
 
 ._fd-fn-list-l .el-menu-item {

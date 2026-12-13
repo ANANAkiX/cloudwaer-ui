@@ -339,9 +339,11 @@ function clearNodeFilter() {
 function markNodeStates() {
   const done = new Set<string>()
   const active = new Set<string>()
+  const reached = new Set<string>()
   for (const h of historyList.value) {
     if (!h.nodeId) continue
-    if (['approve','reject','transfer','return','branch_end','end'].includes(h.action)) done.add(h.nodeId)
+    reached.add(h.nodeId)
+    if (['approve','reject','transfer','return','branch_end','end','join_pass'].includes(h.action)) done.add(h.nodeId)
     else if (['start','create','claim'].includes(h.action)) active.add(h.nodeId)
   }
   for (const t of taskList.value) {
@@ -351,8 +353,8 @@ function markNodeStates() {
   }
   processNodes.value = processNodes.value.map(n => {
     let s = 'pending'
-    if (done.has(n.nodeId) || n.nodeType === 'start') s = 'done'
-    else if (active.has(n.nodeId)) s = 'active'
+    if (active.has(n.nodeId)) s = 'active'
+    else if (done.has(n.nodeId) || reached.has(n.nodeId) || n.nodeType === 'start') s = 'done'
     return { ...n, _state: s }
   })
 }

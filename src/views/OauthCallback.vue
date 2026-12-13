@@ -1,6 +1,7 @@
 <template>
   <div class="oauth-callback-container">
     <div class="oauth-callback-box">
+      <img :src="brandLogo" alt="Cloudwaer" class="brand-logo" />
       <h2 class="title">Cloudwaer管理系统</h2>
       <div class="status-area">
         <el-icon class="is-loading status-icon"><Loading /></el-icon>
@@ -11,12 +12,18 @@
 </template>
 
 <script setup lang="ts">
-import {onMounted, ref} from 'vue'
+import {onMounted, ref, computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {Loading} from '@element-plus/icons-vue'
 import {useUserStore} from '@/stores/user'
+import {useAppStore} from '@/stores/app'
 import {message} from '@/api/request.ts'
 import {oauthBind, oauthLogin} from '@/api/auth.ts'
+import logoLight from '@/assets/logo.png'
+import logoDark from '@/assets/logo-white.png'
+
+const appStore = useAppStore()
+const brandLogo = computed(() => (appStore.theme === 'dark' ? logoDark : logoLight))
 
 const route = useRoute()
 const router = useRouter()
@@ -123,6 +130,18 @@ onMounted(async () => {
   border: 1px solid var(--cw-border);
   border-radius: 10px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+html.dark .oauth-callback-box {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+.brand-logo {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  object-fit: contain;
 }
 
 .title {
