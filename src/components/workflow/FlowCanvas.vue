@@ -72,15 +72,16 @@
               ['node-' + node.nodeType]: true
             }"
             @mousedown.stop="onNodeMouseDown(node, $event)"
+            @click.stop="onNodeClick(node, $event)"
           >
             <template v-if="node.nodeType === 'start'">
-              <circle r="24" class="node-shape" @click.stop="onNodeClick(node, $event)" />
+              <circle r="24" class="node-shape" />
             </template>
             <template v-else-if="node.nodeType === 'end'">
-              <circle r="24" class="node-shape node-end-shape" @click.stop="onNodeClick(node, $event)" />
+              <circle r="24" class="node-shape node-end-shape" />
             </template>
             <template v-else>
-              <rect x="-60" y="-24" width="120" height="48" rx="8" class="node-shape" @click.stop="onNodeClick(node, $event)" />
+              <rect x="-60" y="-24" width="120" height="48" rx="8" class="node-shape" />
             </template>
 
             <text class="node-icon" y="5" text-anchor="middle">{{ getNodeIcon(node.nodeType) }}</text>
@@ -93,6 +94,7 @@
               cx="60" cy="0" r="6"
               class="node-anchor"
               @mousedown.stop="startEdgeDrag(node, $event)"
+              @click.stop
             />
           </g>
         </g>
@@ -110,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch, nextTick } from 'vue'
 import type { WorkflowNode, WorkflowEdge } from '@/api/workflow'
 
 const props = defineProps<{
@@ -193,11 +195,11 @@ function clearSelection() {
   selectedEdge.value = null
 }
 
-function selectSingleNode(node: WorkflowNode) {
+function selectSingleNode(node: WorkflowNode, emitClick = true) {
   selectedNodeIds.value.clear()
   selectedNodeIds.value.add(node.nodeId)
   selectedNode.value = node
-  emit('node-click', node)
+  if (emitClick) emit('node-click', node)
   emit('nodes-selected', [node.nodeId])
 }
 
@@ -217,6 +219,13 @@ function toggleSelectNode(node: WorkflowNode) {
 
 // ===== 节点鼠标按下 =====
 function onNodeMouseDown(node: WorkflowNode, e: MouseEvent) {
+  // 只读模式：仅允许点选查看，禁止拖拽/复制/连线
+  if (props.readonly) {
+    if (!e.shiftKey) {
+      selectSingleNode(node, false)
+    }
+    return
+  }
   if (e.ctrlKey) {
     isCopyDragging.value = true
     draggingNode.value = node
@@ -234,7 +243,8 @@ function onNodeMouseDown(node: WorkflowNode, e: MouseEvent) {
   }
 
   if (!isNodeSelected(node)) {
-    selectSingleNode(node)
+    // mousedown 只做选中态，不发 node-click，避免与 click 双触发
+    selectSingleNode(node, false)
   } else {
     selectedNode.value = node
   }
@@ -380,13 +390,13 @@ function onCanvasMouseDown(e: MouseEvent) {
 
 // ===== 节点点击 =====
 function onNodeClick(node: WorkflowNode, e: MouseEvent) {
-  console.log('[FlowCanvas] onNodeClick', node.nodeId, node.nodeName)
   if (e.shiftKey) return
   selectSingleNode(node)
 }
 
 // ===== 连线 =====
 function startEdgeDrag(node: WorkflowNode, e: MouseEvent) {
+  if (props.readonly) return
   dragEdge.value = {
     startX: (node.x || 0) + 60,
     startY: node.y || 0,
@@ -417,6 +427,7 @@ function clampPos(x: number, y: number): { x: number; y: number } {
 }
 
 function onDrop(e: DragEvent) {
+    if (props.readonly) return
     const nodeType = (window as any).__dragNodeType || e.dataTransfer?.getData('application/x-node-type') || e.dataTransfer?.getData('text/plain')
     ;(window as any).__dragNodeType = null
     if (!nodeType) return
@@ -481,6 +492,18 @@ onMounted(() => {
     setTimeout(() => fitContent(), 200)
   }
 })
+
+// 节点异步加载后自动居中（详情抽屉先开面板后填数据）
+watch(
+  () => props.nodes,
+  (ns) => {
+    if (!props.readonly || !ns?.length) return
+    nextTick(() => {
+      setTimeout(() => fitContent(), 50)
+    })
+  },
+  { deep: false }
+)
 
 function fitContent() {
   const ns = props.nodes
@@ -608,6 +631,22 @@ defineExpose({ fitView, fitContent, zoomIn, zoomOut })
 
 .node-start .node-shape { fill: #dcfce7; stroke: #22c55e; }
 .node-end .node-shape { fill: #fee2e2; stroke: #ef4444; }
+/* 已走到 end：保持 end 默认配色，不用 done 绿描边、不用 pending 置灰 */
+.flow-node.node-end.node-done .node-shape,
+.flow-node.node-done.node-end .node-shape {
+  fill: #fee2e2;
+  stroke: #ef4444;
+  stroke-width: 2;
+  stroke-dasharray: none;
+  filter: none;
+  opacity: 1;
+}
+.flow-node.node-end.node-done .node-icon,
+.flow-node.node-end.node-done .node-label,
+.flow-node.node-done.node-end .node-icon,
+.flow-node.node-done.node-end .node-label {
+  opacity: 1;
+}
 .node-user_task .node-shape { fill: #dbeafe; stroke: #3b82f6; }
 .node-cc .node-shape { fill: #fef9c3; stroke: #eab308; }
 .node-condition .node-shape { fill: #fce7f3; stroke: #ec4899; }

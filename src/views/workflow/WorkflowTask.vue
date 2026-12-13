@@ -248,33 +248,38 @@
           </div>
         </div>
 
-        <div v-if="detailFormEntries.length > 0" class="detail-section">
-          <div class="form-hd">申请内容</div>
-          <div class="kv-list">
-            <div v-for="[k, v] in detailFormEntries" :key="k" class="kv-item">
-              <span class="kv-label">{{ k }}</span>
-              <span class="kv-value">{{ formatValue(v) }}</span>
+        <!-- 申请内容 + 节点表单 并排 -->
+        <div
+          v-if="detailFormEntries.length > 0 || detailNodeForm.fields.length > 0 || Object.keys(detailNodeForm.data).length > 0"
+          class="detail-section detail-grid"
+        >
+          <div v-if="detailFormEntries.length > 0" class="grid-col">
+            <div class="form-hd">申请内容</div>
+            <div class="kv-list">
+              <div v-for="[k, v] in detailFormEntries" :key="k" class="kv-item">
+                <span class="kv-label">{{ k }}</span>
+                <span class="kv-value">{{ formatValue(v) }}</span>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div
-          v-if="detailNodeForm.fields.length > 0 || Object.keys(detailNodeForm.data).length > 0"
-          class="detail-section"
-        >
-          <div class="form-hd">节点 · {{ detailTask?.nodeName || detailTask?.nodeId }}</div>
-          <FormRenderer
-            v-if="detailNodeForm.fields.length > 0"
-            :fields="detailNodeForm.fields"
-            :model-value="detailNodeForm.data"
-            :readonly="true"
-            label-width="90px"
-            size="small"
-          />
-          <div v-else class="kv-list">
-            <div v-for="(v, k) in detailNodeForm.data" :key="k" class="kv-item">
-              <span class="kv-label">{{ k }}</span>
-              <span class="kv-value">{{ formatValue(v) }}</span>
+          <div
+            v-if="detailNodeForm.fields.length > 0 || Object.keys(detailNodeForm.data).length > 0"
+            class="grid-col"
+          >
+            <div class="form-hd">节点 · {{ detailTask?.nodeName || detailTask?.nodeId }}</div>
+            <FormRenderer
+              v-if="detailNodeForm.fields.length > 0"
+              :fields="detailNodeForm.fields"
+              :model-value="detailNodeForm.data"
+              :readonly="true"
+              label-width="90px"
+              size="small"
+            />
+            <div v-else class="kv-list">
+              <div v-for="(v, k) in detailNodeForm.data" :key="k" class="kv-item">
+                <span class="kv-label">{{ k }}</span>
+                <span class="kv-value">{{ formatValue(v) }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -606,7 +611,8 @@ async function submitApproval() {
       action: approvalForm.action,
       comment: approvalForm.comment,
       targetUser: approvalForm.targetUser || undefined,
-      formJson: JSON.stringify(approvalFormData.value)
+      formJson:
+        approvalFormFields.value.length > 0 ? JSON.stringify(approvalFormData.value) : undefined
     })
     ElMessage.success('操作成功')
     approvalVisible.value = false
@@ -726,7 +732,7 @@ async function openNotifyExternal(row: MessageItem) {
     loadData()
     loadCounts()
   }
-  window.open(url, '_blank')
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 async function handleNotifyRead(row: MessageItem) {
@@ -778,9 +784,18 @@ async function loadDetailContext(defId?: string | number) {
         detailCcStartUser.value = instRes.startUser || ''
       }
     }
+    // 任务上 defId 常为空：用实例 defId 兜底加载定义（标签映射依赖 formId）
+    if (!defRes && instDefId) {
+      try {
+        defRes = await getWorkflowDefDetail(instDefId)
+      } catch {
+        /* ignore */
+      }
+    }
     if (instRes?.formJson) {
       const data = JSON.parse(instRes.formJson)
-      let labelMap: Record<string, string> = {}
+      const labelMap: Record<string, string> = {}
+      // 1) 流程定义表单
       try {
         if (defRes?.formId) {
           const formRes: any = await getWorkflowFormDetail(defRes.formId)
@@ -790,6 +805,29 @@ async function loadDetailContext(defId?: string | number) {
             }
           }
         }
+      } catch {
+        /* ignore */
+      }
+      // 2) 各节点表单 schema（覆盖节点上配置的字段 ID → 标签）
+      try {
+        const nodeIds = [...new Set(
+          (defRes?.nodes || [])
+            .map((n: any) => {
+              const cfg = safeParseJson(n.configJson)
+              return cfg?.formId || cfg?.nodeFormId ? n.nodeId : null
+            })
+            .filter(Boolean)
+        )]
+        await Promise.all(nodeIds.map(async (nid: string) => {
+          try {
+            const res: any = await getWorkflowNodeForm(instId, nid as string)
+            if (res?.formSchema) {
+              for (const f of JSON.parse(res.formSchema)) {
+                if (f.id && f.label) labelMap[f.id] = f.label
+              }
+            }
+          } catch { /* ignore */ }
+        }))
       } catch {
         /* ignore */
       }
@@ -803,10 +841,22 @@ async function loadDetailContext(defId?: string | number) {
   if (nodeId) {
     try {
       const res: any = await getWorkflowNodeForm(instId, nodeId)
-      detailNodeForm.value = {
-        fields: res?.formSchema ? JSON.parse(res.formSchema) : [],
-        data: res?.formData ? JSON.parse(res.formData) : {}
+      let fields = res?.formSchema ? JSON.parse(res.formSchema) : []
+      let data = res?.formData ? JSON.parse(res.formData) : {}
+      // 实例无 schema 时回退定义节点 formId
+      if (fields.length === 0 && defRes?.nodes) {
+        const node = defRes.nodes.find((n: any) => n.nodeId === nodeId)
+        const cfg = safeParseJson(node?.configJson)
+        const formId = cfg?.formId || cfg?.nodeFormId
+        if (formId) {
+          try {
+            const formRes: any = await getWorkflowFormDetail(formId)
+            if (formRes?.schemaJson) fields = JSON.parse(formRes.schemaJson)
+          } catch { /* ignore */ }
+        }
       }
+      // data 只有字段 ID 时用 schema 标签展示（FormRenderer 需要 fields+data 对齐）
+      detailNodeForm.value = { fields, data }
     } catch {
       /* ignore */
     }
@@ -862,12 +912,31 @@ async function markTaskNodeStates(instId: string) {
   } catch {
     /* ignore */
   }
+  // 实例已结束：end 不置灰，保持默认样式
+  let finished = false
+  try {
+    const inst: any = await getWorkflowInstanceDetail(instId)
+    finished = !!inst && [1, 3, 4, 5].includes(inst.instStatus)
+  } catch {
+    /* ignore */
+  }
   processNodes.value = processNodes.value.map((n) => {
     let s = 'pending'
     if (active.has(n.nodeId)) s = 'active'
     else if (done.has(n.nodeId) || reached.has(n.nodeId) || n.nodeType === 'start') s = 'done'
+    else if (n.nodeType === 'end' && finished) s = 'done'
     return { ...n, _state: s }
   })
+}
+
+function safeParseJson(json: any): any {
+  if (!json) return null
+  if (typeof json === 'object') return json
+  try {
+    return JSON.parse(json)
+  } catch {
+    return null
+  }
 }
 
 function formatValue(v: any): string {
@@ -1096,6 +1165,23 @@ function getResultTagType(r?: string): any {
   border: 1px solid var(--cw-border);
   border-radius: 8px;
   overflow: hidden;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.detail-grid .form-hd {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-hd {

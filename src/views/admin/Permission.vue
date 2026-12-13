@@ -39,8 +39,8 @@
             node-key="id"
             :props="{ label: 'permissionName', children: 'children' }"
             highlight-current
-            default-expand-all
-            :expand-on-click-node="false"
+            :default-expanded-keys="[]"
+            :expand-on-click-node="true"
             @node-click="handleNodeClick"
           >
             <template #default="{ data }">
@@ -102,39 +102,66 @@
                   <span>子权限</span>
                   <span class="section-count">{{ selectedChildren.length }}</span>
                 </div>
-                <el-table
-                  :data="selectedChildren"
-                  row-key="id"
-                  border
-                  size="small"
-                  style="width: 100%"
-                  empty-text="暂无子权限"
-                >
-                  <el-table-column prop="permissionName" label="名称" min-width="140" />
-                  <el-table-column prop="permissionCode" label="编码" min-width="180" show-overflow-tooltip />
-                  <el-table-column prop="permissionType" label="类型" width="90" align="center">
-                    <template #default="scope">
-                      <el-tag size="small" :type="getPermissionTypeTag(scope.row.permissionType)">
-                        {{ dictLabelByValue('permission_type', scope.row.permissionType) }}
+                <div v-if="!selectedChildren.length" class="empty-tip">暂无子权限</div>
+                <div v-else class="perm-tree">
+                  <template v-for="row in selectedChildren" :key="row.id">
+                    <div class="perm-row" @click="togglePermRow(row)">
+                      <el-icon v-if="row.children?.length" class="perm-arrow" :class="{ open: expandedPermIds.has(row.id) }">
+                        <ArrowRight />
+                      </el-icon>
+                      <span v-else class="perm-arrow placeholder" />
+                      <span class="perm-name">{{ row.permissionName }}</span>
+                      <el-tag size="small" :type="getPermissionTypeTag(row.permissionType)">
+                        {{ dictLabelByValue('permission_type', row.permissionType) }}
                       </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="sort" label="排序" width="70" align="center" />
-                  <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
-                  <el-table-column label="操作" width="200" align="center" fixed="right">
-                    <template #default="scope">
-                      <el-button v-if="canAdd" link type="primary" @click="handleAddChild(scope.row)">
-                        新增
-                      </el-button>
-                      <el-button v-if="canEdit" link type="primary" @click="handleEdit(scope.row)">
-                        编辑
-                      </el-button>
-                      <el-button v-if="canDelete" link type="danger" @click="handleDelete(scope.row)">
-                        删除
-                      </el-button>
-                    </template>
-                  </el-table-column>
-                </el-table>
+                      <code class="perm-code">{{ row.permissionCode }}</code>
+                      <span class="perm-actions" @click.stop>
+                        <el-button v-if="canAdd" link type="primary" @click="handleAddChild(row)">新增</el-button>
+                        <el-button v-if="canEdit" link type="primary" @click="handleEdit(row)">编辑</el-button>
+                        <el-button v-if="canDelete" link type="danger" @click="handleDelete(row)">删除</el-button>
+                      </span>
+                    </div>
+                    <div class="perm-children" :class="{ open: expandedPermIds.has(row.id) }">
+                      <template v-for="child in row.children || []" :key="child.id">
+                        <div class="perm-row level-2" @click="togglePermRow(child)">
+                          <el-icon v-if="child.children?.length" class="perm-arrow" :class="{ open: expandedPermIds.has(child.id) }">
+                            <ArrowRight />
+                          </el-icon>
+                          <span v-else class="perm-arrow placeholder" />
+                          <span class="perm-name">{{ child.permissionName }}</span>
+                          <el-tag size="small" :type="getPermissionTypeTag(child.permissionType)">
+                            {{ dictLabelByValue('permission_type', child.permissionType) }}
+                          </el-tag>
+                          <code class="perm-code">{{ child.permissionCode }}</code>
+                          <span class="perm-actions" @click.stop>
+                            <el-button v-if="canAdd" link type="primary" @click="handleAddChild(child)">新增</el-button>
+                            <el-button v-if="canEdit" link type="primary" @click="handleEdit(child)">编辑</el-button>
+                            <el-button v-if="canDelete" link type="danger" @click="handleDelete(child)">删除</el-button>
+                          </span>
+                        </div>
+                        <div class="perm-children" :class="{ open: expandedPermIds.has(child.id) }">
+                          <div
+                            v-for="leaf in child.children || []"
+                            :key="leaf.id"
+                            class="perm-row level-3"
+                          >
+                            <span class="perm-arrow placeholder" />
+                            <span class="perm-name">{{ leaf.permissionName }}</span>
+                            <el-tag size="small" :type="getPermissionTypeTag(leaf.permissionType)">
+                              {{ dictLabelByValue('permission_type', leaf.permissionType) }}
+                            </el-tag>
+                            <code class="perm-code">{{ leaf.permissionCode }}</code>
+                            <span class="perm-actions" @click.stop>
+                              <el-button v-if="canAdd" link type="primary" @click="handleAddChild(leaf)">新增</el-button>
+                              <el-button v-if="canEdit" link type="primary" @click="handleEdit(leaf)">编辑</el-button>
+                              <el-button v-if="canDelete" link type="danger" @click="handleDelete(leaf)">删除</el-button>
+                            </span>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </div>
               </div>
             </div>
           </template>
@@ -220,7 +247,7 @@
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessageBox, FormInstance } from 'element-plus'
 import { message } from '@/api/request.ts'
-import { Plus, Search } from '@element-plus/icons-vue'
+import { Plus, Search, ArrowRight } from '@element-plus/icons-vue'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import { getPermissionTree, savePermission, updatePermission, deletePermission } from '@/api/permission.ts'
 import IconSelector from '@/components/IconSelector.vue'
@@ -245,6 +272,17 @@ const searchKeyword = ref<string>('')
 const selectedId = ref<number | string | null>(null)
 const nodeMap = ref<Map<string | number, PermissionInfo>>(new Map())
 const treeRef = ref<any>(null)
+const expandedPermIds = ref<Set<string | number>>(new Set())
+
+/** 子权限：点整行展开/收起（带高度动画） */
+function togglePermRow(row: any) {
+  if (!row?.children?.length) return
+  const id = row.id
+  const next = new Set(expandedPermIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedPermIds.value = next
+}
 
 const { dicts: permissionDicts } = useDict(['permission_type'])
 
@@ -643,5 +681,89 @@ onMounted(async () => {
 
 :deep(.el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content) {
   background: var(--el-color-primary-light-9);
+}
+
+/* 子权限树：展开/收起动画 */
+.perm-tree {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.perm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color);
+  transition: background 0.15s ease;
+  user-select: none;
+}
+
+.perm-row:hover {
+  background: var(--el-fill-color-light);
+}
+
+.perm-row.level-2 {
+  padding-left: 28px;
+}
+
+.perm-row.level-3 {
+  padding-left: 48px;
+}
+
+.perm-arrow {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  transition: transform 0.25s ease;
+}
+
+.perm-arrow.open {
+  transform: rotate(90deg);
+}
+
+.perm-arrow.placeholder {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+}
+
+.perm-name {
+  font-size: 13px;
+  color: var(--el-text-color-primary);
+  min-width: 80px;
+}
+
+.perm-code {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perm-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* max-height 过渡：展开与收起都有动画 */
+.perm-children {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.25s ease;
+  background: color-mix(in srgb, var(--el-color-primary) 3%, var(--el-bg-color));
+}
+
+.perm-children.open {
+  max-height: 1200px;
+  opacity: 1;
 }
 </style>

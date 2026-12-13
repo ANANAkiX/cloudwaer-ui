@@ -5,7 +5,7 @@
         <div class="card-header">
           <span>流程申请</span>
           <div class="card-actions">
-            <el-radio-group v-model="activeTab" @change="loadData">
+            <el-radio-group v-model="activeTab" @change="onTabChange">
               <el-radio-button value="available">可申请</el-radio-button>
               <el-radio-button value="started">我的申请</el-radio-button>
             </el-radio-group>
@@ -107,7 +107,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import FormRenderer from '@/components/workflow/FormRenderer.vue'
 import type { FormField } from '@/components/workflow/FormRenderer.vue'
 import {
@@ -142,6 +142,11 @@ const startForm = reactive({
 })
 
 onMounted(() => loadData())
+
+function onTabChange() {
+  pagination.current = 1
+  loadData()
+}
 
 async function loadData() {
   loading.value = true
@@ -219,6 +224,7 @@ async function submitStart() {
     ElMessage.success('流程发起成功')
     startVisible.value = false
     activeTab.value = 'started'
+    pagination.current = 1
     loadData()
   } catch (e: any) {
     ElMessage.error(e.message || '发起失败')

@@ -2,8 +2,8 @@
   <div class="history-timeline">
     <el-timeline>
       <el-timeline-item
-        v-for="item in sortedHistory"
-        :key="item.id"
+        v-for="(item, idx) in sortedHistory"
+        :key="item.id ?? 'wait-' + idx"
         :timestamp="formatTime(item.createTime)"
         :type="getTimelineType(item.action)"
         :hollow="item.action === 'wait'"
@@ -12,7 +12,7 @@
         <div class="timeline-content">
           <div class="timeline-header">
             <el-tag :type="getTagType(item.action)" size="small">{{ getActionLabel(item.action) }}</el-tag>
-            <span class="timeline-operator">{{ item.operator || '系统' }}</span>
+            <span v-if="item.action !== 'wait'" class="timeline-operator">{{ item.operator || '系统' }}</span>
           </div>
           <div v-if="item.nodeName || item.nodeId" class="timeline-node">
             <el-icon><Connection /></el-icon> {{ item.nodeName || item.nodeId }}
@@ -36,17 +36,21 @@ const props = defineProps<{
   history: WorkflowHistory[]
 }>()
 
-/** 时间升序；同秒时「发起/创建」优先，再按 id，避免发起节点落在中间 */
+/** 时间升序；同秒时「发起/创建」优先；「等待处理」永远在末尾 */
 const sortedHistory = computed(() => {
   const list = [...(props.history || [])]
-  const rank = (h: WorkflowHistory) => (h.action === 'start' || h.action === 'create' ? 0 : 1)
+  const rank = (h: WorkflowHistory) => {
+    if (h.action === 'start' || h.action === 'create') return 0
+    if (h.action === 'wait') return 2
+    return 1
+  }
   return list.sort((a, b) => {
-    const ta = String(a.createTime || '')
-    const tb = String(b.createTime || '')
-    if (ta !== tb) return ta < tb ? -1 : 1
     const ra = rank(a)
     const rb = rank(b)
     if (ra !== rb) return ra - rb
+    const ta = String(a.createTime || '')
+    const tb = String(b.createTime || '')
+    if (ta !== tb) return ta < tb ? -1 : 1
     return Number(a.id || 0) - Number(b.id || 0)
   })
 })
@@ -72,6 +76,7 @@ function getTimelineType(action: string): 'primary' | 'success' | 'warning' | 'd
     join_pass: 'success',
     restart: 'warning',
     timer_fire: 'warning',
+    wait: 'primary',
     error: 'danger'
   }
   return map[action] || 'info'

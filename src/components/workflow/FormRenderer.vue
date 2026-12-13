@@ -320,17 +320,26 @@ watch(() => props.modelValue, (val) => {
   nextTick(() => { isInternalUpdate = false })
 }, { immediate: true, deep: true })
 
-// 初始化默认值 + 加载数据源（只执行一次，防重复请求）
+// 初始化默认值 + 加载数据源（每个字段只加载一次）
 const loadedDataSources = ref<Set<string>>(new Set())
+let lastFieldsRef: any = null
 
 watch(() => props.fields, (fieldsList) => {
   if (!fieldsList) return
+  // 换了一份 schema（弹窗重开/切换表单）时清空缓存，否则选项不再加载
+  if (fieldsList !== lastFieldsRef) {
+    loadedDataSources.value = new Set()
+    lastFieldsRef = fieldsList
+  }
   for (const field of fieldsList) {
     if (field.defaultValue !== undefined && formData.value[field.id] === undefined) {
       formData.value[field.id] = field.defaultValue
     }
+    // checkbox 需数组，避免 v-model 绑到 undefined
+    if (field.type === 'checkbox' && !Array.isArray(formData.value[field.id])) {
+      formData.value[field.id] = []
+    }
   }
-  // 加载远程/字典数据（每个字段只加载一次）
   for (const field of fieldsList) {
     const key = field.id
     if (loadedDataSources.value.has(key)) continue
@@ -387,7 +396,6 @@ function isReadonly(field: FormField): boolean {
 
 watch(formData, (val) => {
   if (isInternalUpdate) return
-  console.log('[FormRenderer] emit:', JSON.stringify(val))
   emit('update:modelValue', { ...val })
 }, { deep: true })
 

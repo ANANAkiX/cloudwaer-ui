@@ -572,16 +572,15 @@ function unwrapActionConfig(type: string | undefined, cfg?: string): string {
   } catch { return cfg }
 }
 
-// 自动提交
-watch(() => form, () => {
-  if (syncing || !props.node) return
-  emit('update', buildUpdatedNode())
-}, { deep: true })
-
-watch(nodeFormId, () => {
-  if (syncing || !props.node) return
-  emit('update', buildUpdatedNode())
-})
+// 自动提交：表单 + 各类节点配置（timer/trigger/service/subProcess/actions/listeners）
+watch(
+  [form, nodeFormId, timerConfig, triggerConfig, serviceConfig, subProcessConfig, actions, listeners],
+  () => {
+    if (syncing || !props.node) return
+    emit('update', buildUpdatedNode())
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>

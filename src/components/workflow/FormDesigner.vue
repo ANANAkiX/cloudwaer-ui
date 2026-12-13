@@ -264,6 +264,18 @@ const selectedField = ref<DesignerField | null>(null)
 const dictTypes = ref<{ type: string; name: string }[]>([])
 let counter = 0
 
+// 外部切换 modelValue（编辑另一张表单 / 新增）时同步，避免残留上一份字段
+watch(
+  () => props.modelValue,
+  (fs) => {
+    if (!fs) return
+    // 与当前内容一致则跳过，避免 emit 循环
+    if (JSON.stringify(fs) === JSON.stringify(fields.value)) return
+    setFields(fs)
+  },
+  { deep: true }
+)
+
 // ===== 行分组 =====
 const groupedRows = computed(() => {
   const max = fields.value.reduce((m, f) => Math.max(m, f.row), 0)

@@ -300,6 +300,7 @@ async function handleSubmit() {
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
+    ElMessage.error(e?.message || '保存失败')
   }
 }
 

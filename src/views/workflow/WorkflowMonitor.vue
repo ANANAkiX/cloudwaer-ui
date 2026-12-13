@@ -176,13 +176,18 @@
               </el-tab-pane>
 
               <el-tab-pane label="任务列表" name="tasks">
-                <el-table :data="taskList" border size="small">
+                <el-table :data="visibleTasks" border size="small">
                   <el-table-column prop="taskName" label="任务名称" min-width="110" />
                   <el-table-column prop="nodeName" label="节点" min-width="90" />
                   <el-table-column prop="assignee" label="处理人" width="85" align="center" />
                   <el-table-column prop="statusDesc" label="状态" width="75" align="center" />
                   <el-table-column prop="comment" label="意见" min-width="110" show-overflow-tooltip />
                 </el-table>
+                <el-empty
+                  v-if="selectedNodeId && visibleTasks.length === 0"
+                  description="该节点暂无任务"
+                  :image-size="60"
+                />
               </el-tab-pane>
             </el-tabs>
           </div>
@@ -247,6 +252,12 @@ const visibleHistory = computed(() =>
   selectedNodeId.value
     ? historyList.value.filter(h => h.nodeId === selectedNodeId.value)
     : historyList.value
+)
+
+const visibleTasks = computed(() =>
+  selectedNodeId.value
+    ? taskList.value.filter(t => t.nodeId === selectedNodeId.value)
+    : taskList.value
 )
 
 const nodeFormList = computed(() => {
@@ -317,7 +328,7 @@ function formatValue(v: any): string {
   return String(v)
 }
 
-function onNodeClick(node: any) {
+async function onNodeClick(node: any) {
   // 再次点击同一节点 = 取消筛选
   if (selectedNodeId.value === node.nodeId) {
     clearNodeFilter()
@@ -325,10 +336,36 @@ function onNodeClick(node: any) {
   }
   selectedNodeId.value = node.nodeId
   selectedNodeName.value = node.nodeName || node.nodeId
-  // 有记录看记录，否则看表单
-  const hasHistory = historyList.value.some(h => h.nodeId === node.nodeId)
-  if (hasHistory) sideTab.value = 'history'
-  else if (nodeForms.value[node.nodeId]) sideTab.value = 'form'
+  // 点击时若尚未加载该节点表单，按需加载
+  if (!nodeForms.value[node.nodeId] && detailInstance.value) {
+    await loadOneNodeForm((detailInstance.value as any).instanceId, node)
+  }
+  // 不强制切换 tab：保持用户当前页签，数据按 selectedNodeId 刷新
+}
+
+async function loadOneNodeForm(instanceId: string, node: any) {
+  if (!instanceId || !node?.nodeId) return
+  try {
+    const res: any = await getWorkflowNodeForm(instanceId, node.nodeId)
+    let fields = res?.formSchema ? JSON.parse(res.formSchema) : []
+    let data = res?.formData ? JSON.parse(res.formData) : {}
+    if (fields.length === 0) {
+      const cfg = safeParse(node.configJson)
+      const formId = cfg?.formId || cfg?.nodeFormId
+      if (formId) {
+        try {
+          const formRes: any = await getWorkflowFormDetail(formId)
+          if (formRes?.schemaJson) fields = JSON.parse(formRes.schemaJson)
+        } catch { /* ignore */ }
+      }
+    }
+    if (fields.length > 0 || Object.keys(data).length > 0) {
+      nodeForms.value = {
+        ...nodeForms.value,
+        [node.nodeId]: { nodeId: node.nodeId, nodeName: node.nodeName || node.nodeId, fields, data }
+      }
+    }
+  } catch { /* ignore */ }
 }
 
 function clearNodeFilter() {
@@ -351,30 +388,58 @@ function markNodeStates() {
     if ([2,3,4,6].includes(t.taskStatus||0)) { done.add(t.nodeId); active.delete(t.nodeId) }
     else if ([0,1].includes(t.taskStatus||0)) active.add(t.nodeId)
   }
+  // 实例已结束：end 节点视为完成，禁止 pending 置灰
+  const finished = detailInstance.value && [1, 3, 4, 5].includes((detailInstance.value as any).instStatus)
   processNodes.value = processNodes.value.map(n => {
     let s = 'pending'
     if (active.has(n.nodeId)) s = 'active'
     else if (done.has(n.nodeId) || reached.has(n.nodeId) || n.nodeType === 'start') s = 'done'
+    else if (n.nodeType === 'end' && finished) s = 'done'
     return { ...n, _state: s }
   })
 }
 
 async function loadNodeForms(instanceId: string) {
   const visited = [...new Set(historyList.value.map(h => h.nodeId).filter(Boolean))] as string[]
+  // 定义里配置了表单的节点也要加载 schema（即使尚未填写数据）
+  for (const n of processNodes.value) {
+    if (n.nodeId && !visited.includes(n.nodeId)) {
+      const cfg = safeParse(n.configJson)
+      if (cfg?.formId || cfg?.nodeFormId) visited.push(n.nodeId)
+    }
+  }
   const nameMap: Record<string, string> = {}
   for (const n of processNodes.value) nameMap[n.nodeId] = n.nodeName || n.nodeId
   const forms: Record<string, NodeFormEntry> = {}
   await Promise.all(visited.map(async (nid) => {
     try {
       const res: any = await getWorkflowNodeForm(instanceId, nid)
-      const fields = res?.formSchema ? JSON.parse(res.formSchema) : []
-      const data = res?.formData ? JSON.parse(res.formData) : {}
+      let fields = res?.formSchema ? JSON.parse(res.formSchema) : []
+      let data = res?.formData ? JSON.parse(res.formData) : {}
+      // 实例表单记录为空时，回退读定义节点 configJson.formId 的 schema
+      if (fields.length === 0) {
+        const node = processNodes.value.find(n => n.nodeId === nid)
+        const cfg = safeParse(node?.configJson)
+        const formId = cfg?.formId || cfg?.nodeFormId
+        if (formId) {
+          try {
+            const formRes: any = await getWorkflowFormDetail(formId)
+            if (formRes?.schemaJson) fields = JSON.parse(formRes.schemaJson)
+          } catch { /* ignore */ }
+        }
+      }
       if (fields.length > 0 || Object.keys(data).length > 0) {
         forms[nid] = { nodeId: nid, nodeName: nameMap[nid] || nid, fields, data }
       }
     } catch { /* 单个节点表单失败不影响整体 */ }
   }))
   nodeForms.value = forms
+}
+
+function safeParse(json: any): any {
+  if (!json) return null
+  if (typeof json === 'object') return json
+  try { return JSON.parse(json) } catch { return null }
 }
 
 async function handleDetail(row: WorkflowInstance) {
@@ -401,11 +466,16 @@ async function handleDetail(row: WorkflowInstance) {
     // 加载流程定义（节点+连线）
     let defRes: any = null
     try {
-      const defId = (detailInstance.value as any)?.defId || (row as any).defId || 0
-      defRes = await getWorkflowDefDetail(defId)
-      processNodes.value = defRes?.nodes || []
-      processEdges.value = defRes?.edges || []
-      markNodeStates()
+      const defId = (detailInstance.value as any)?.defId || (row as any).defId
+      if (defId) {
+        defRes = await getWorkflowDefDetail(defId)
+        processNodes.value = defRes?.nodes || []
+        processEdges.value = defRes?.edges || []
+        markNodeStates()
+      } else {
+        processNodes.value = []
+        processEdges.value = []
+      }
     } catch {
       processNodes.value = []
       processEdges.value = []
