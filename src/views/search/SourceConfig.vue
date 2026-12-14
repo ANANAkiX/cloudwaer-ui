@@ -109,7 +109,7 @@ const toggleField = (f: SearchField) => {
               v-for="f in row.fields || []"
               :key="f.fieldKey"
               size="small"
-              :type="f.enabled === 1 ? '' : 'info'"
+              :type="f.enabled === 1 ? undefined : 'info'"
               style="margin-right: 4px"
             >
               {{ f.label || f.fieldKey }}

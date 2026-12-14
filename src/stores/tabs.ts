@@ -117,13 +117,33 @@ export const useTabsStore = defineStore('tabs', {
      * 关闭其他标签页
      */
     closeOtherTabs(currentPath: string) {
-      this.tabs = this.tabs.filter(tab => 
+      this.tabs = this.tabs.filter(tab =>
         tab.path === currentPath || tab.path === '/dashboard' // 保留当前和首页
       )
       this.activeTab = currentPath
       this.persistTabs()
     },
-    
+
+    /**
+     * 关闭左侧标签页（保留首页与当前）
+     */
+    closeLeftTabs(currentPath: string) {
+      const idx = this.tabs.findIndex(t => t.path === currentPath)
+      if (idx <= 0) return
+      this.tabs = this.tabs.filter((tab, i) => i >= idx || tab.path === '/dashboard')
+      this.persistTabs()
+    },
+
+    /**
+     * 关闭右侧标签页（保留当前与首页）
+     */
+    closeRightTabs(currentPath: string) {
+      const idx = this.tabs.findIndex(t => t.path === currentPath)
+      if (idx === -1) return
+      this.tabs = this.tabs.filter((tab, i) => i <= idx || tab.path === '/dashboard')
+      this.persistTabs()
+    },
+
     /**
      * 关闭所有标签页
      */

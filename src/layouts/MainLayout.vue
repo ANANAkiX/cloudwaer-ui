@@ -106,7 +106,7 @@
       </el-header>
       
       <!-- 标签页区域 -->
-      <div class="tabs-container">
+      <div class="tabs-container" @contextmenu="onTabsContextMenu">
         <el-tabs
           v-model="activeTab"
           type="card"
@@ -123,6 +123,20 @@
             :closable="tab.closable !== false"
           />
         </el-tabs>
+
+        <!-- 标签右键菜单 -->
+        <Teleport to="body">
+          <ul
+            v-if="ctxMenu.visible"
+            class="tab-ctx-menu"
+            :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
+          >
+            <li @click="ctxAction('closeCurrent')">关闭当前</li>
+            <li @click="ctxAction('closeLeft')">关闭左边</li>
+            <li @click="ctxAction('closeRight')">关闭右边</li>
+            <li @click="ctxAction('closeOther')">关闭其他</li>
+          </ul>
+        </Teleport>
         
         <!-- 标签页操作按钮 -->
         <div class="tabs-actions" v-if="tabs.length > 1">
@@ -296,6 +310,59 @@ const handleTabCommand = (command) => {
     router.push('/dashboard')
   }
 }
+
+// 标签右键菜单
+const ctxMenu = ref({ visible: false, x: 0, y: 0, path: '' })
+
+function onTabsContextMenu(e) {
+  let el = e.target
+  while (el && el !== e.currentTarget) {
+    if (el.classList?.contains('el-tabs__item')) break
+    el = el.parentElement
+  }
+  if (!el || !el.classList?.contains('el-tabs__item')) return
+  // 阻止冒泡到 document，否则刚打开就被关掉
+  e.preventDefault()
+  e.stopPropagation()
+  const items = e.currentTarget.querySelectorAll('.el-tabs__item')
+  const index = [...items].indexOf(el)
+  const target = tabs.value[index]?.path || activeTab.value
+  ctxMenu.value = { visible: true, x: e.clientX, y: e.clientY, path: target }
+}
+
+function closeCtxMenu() {
+  ctxMenu.value.visible = false
+}
+
+function ctxAction(action) {
+  const target = ctxMenu.value.path || route.path
+  closeCtxMenu()
+  if (!target) return
+  if (action === 'closeCurrent') {
+    const newActive = tabsStore.removeTab(target)
+    if (newActive && newActive !== route.path) router.push(newActive)
+  } else if (action === 'closeLeft') {
+    tabsStore.closeLeftTabs(target)
+    if (!tabs.value.find((t) => t.path === route.path)) {
+      router.push(tabsStore.activeTab || '/dashboard')
+    }
+  } else if (action === 'closeRight') {
+    tabsStore.closeRightTabs(target)
+    if (!tabs.value.find((t) => t.path === route.path)) {
+      router.push(tabsStore.activeTab || '/dashboard')
+    }
+  } else if (action === 'closeOther') {
+    tabsStore.closeOtherTabs(target)
+    if (target !== route.path) router.push(target)
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeCtxMenu)
+  document.addEventListener('contextmenu', (e) => {
+    if (!e.target?.closest?.('.tab-ctx-menu')) closeCtxMenu()
+  })
+})
 
 const toggleCollapse = () => {
   isCollapse.value = !isCollapse.value
@@ -799,6 +866,32 @@ html.dark .tabs-container {
   padding: 4px 8px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--cw-surface) 84%, var(--cw-bg));
+}
+
+/* 标签右键菜单（Teleport 到 body） */
+.tab-ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  min-width: 120px;
+  background: var(--cw-surface);
+  border: 1px solid var(--cw-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.tab-ctx-menu li {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--cw-text);
+  cursor: pointer;
+}
+
+.tab-ctx-menu li:hover {
+  background: var(--cw-control-bg-hover);
+  color: var(--cw-accent);
 }
 
 .main-content {

@@ -212,12 +212,15 @@ function addRoutes(routeList: RouteInfo[], parentName = 'MainLayout'): void {
       } else {
         const loader = resolveComponentLoader(route.component, route.path)
         if (!loader) {
-          console.warn(`组件未找到: component=${route.component || '-'} path=${route.path}`)
-          // 纯父级菜单（无 component、无 children）跳过
-          if (!children?.length) continue
-        } else {
-          routeConfig.component = loader as never
+          // 纯分组父菜单（如 /workflow）：不注册无组件的父路由，子路由直接挂 MainLayout
+          if (children?.length) {
+            addRoutes(children, parentName)
+          } else {
+            console.warn(`组件未找到: component=${route.component || '-'} path=${route.path}`)
+          }
+          continue
         }
+        routeConfig.component = loader as never
       }
 
       if (children?.length) {
