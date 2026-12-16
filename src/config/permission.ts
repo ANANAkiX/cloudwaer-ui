@@ -354,6 +354,32 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
     { permissionCode: 'admin:mq-config:activate', visible: true },
     { permissionCode: 'admin:mq-config:test', visible: true }
   ],
+
+  // Sentinel - 机器列表
+  'sentinelMachine': [
+    { permissionCode: 'sentinel:machine:remove', visible: true }
+  ],
+
+  // Sentinel - 流控规则
+  'sentinelFlow': [
+    { permissionCode: 'sentinel:flow:add', visible: true },
+    { permissionCode: 'sentinel:flow:edit', visible: true },
+    { permissionCode: 'sentinel:flow:delete', visible: true }
+  ],
+
+  // Sentinel - 降级规则
+  'sentinelDegrade': [
+    { permissionCode: 'sentinel:degrade:add', visible: true },
+    { permissionCode: 'sentinel:degrade:edit', visible: true },
+    { permissionCode: 'sentinel:degrade:delete', visible: true }
+  ],
+
+  // Sentinel - 热点规则
+  'sentinelHotspot': [
+    { permissionCode: 'sentinel:hotspot:add', visible: true },
+    { permissionCode: 'sentinel:hotspot:edit', visible: true },
+    { permissionCode: 'sentinel:hotspot:delete', visible: true }
+  ],
 }
 
 /**
