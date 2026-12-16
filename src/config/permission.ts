@@ -344,6 +344,16 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
     { permissionCode: 'workflow:task:complete', visible: true },
     { permissionCode: 'workflow:task:delete', visible: true }
   ],
+
+  // MQ 连接配置
+  'mqConfig': [
+    { permissionCode: 'admin:mq-config:view', visible: true },
+    { permissionCode: 'admin:mq-config:add', visible: true },
+    { permissionCode: 'admin:mq-config:edit', visible: true },
+    { permissionCode: 'admin:mq-config:delete', visible: true },
+    { permissionCode: 'admin:mq-config:activate', visible: true },
+    { permissionCode: 'admin:mq-config:test', visible: true }
+  ],
 }
 
 /**
