@@ -5,6 +5,7 @@ export interface TabInfo {
   path: string
   title: string
   closable?: boolean // 是否可关闭，首页不可关闭
+  pinned?: boolean // 固定：免疫关闭左/右/其他/所有等批量关闭（单个 X 仍可关）
 }
 
 interface TabsState {
@@ -114,49 +115,75 @@ export const useTabsStore = defineStore('tabs', {
     },
     
     /**
-     * 关闭其他标签页
+     * 关闭其他标签页（保留当前、首页与固定标签）
      */
     closeOtherTabs(currentPath: string) {
       this.tabs = this.tabs.filter(tab =>
-        tab.path === currentPath || tab.path === '/dashboard' // 保留当前和首页
+        tab.path === currentPath || tab.path === '/dashboard' || tab.pinned // 保留当前、首页和固定标签
       )
       this.activeTab = currentPath
       this.persistTabs()
     },
 
     /**
-     * 关闭左侧标签页（保留首页与当前）
+     * 关闭左侧标签页（保留首页、当前与固定标签）
      */
     closeLeftTabs(currentPath: string) {
       const idx = this.tabs.findIndex(t => t.path === currentPath)
       if (idx <= 0) return
-      this.tabs = this.tabs.filter((tab, i) => i >= idx || tab.path === '/dashboard')
+      this.tabs = this.tabs.filter((tab, i) => i >= idx || tab.path === '/dashboard' || tab.pinned)
       this.persistTabs()
     },
 
     /**
-     * 关闭右侧标签页（保留当前与首页）
+     * 关闭右侧标签页（保留当前、首页与固定标签）
      */
     closeRightTabs(currentPath: string) {
       const idx = this.tabs.findIndex(t => t.path === currentPath)
       if (idx === -1) return
-      this.tabs = this.tabs.filter((tab, i) => i <= idx || tab.path === '/dashboard')
+      this.tabs = this.tabs.filter((tab, i) => i <= idx || tab.path === '/dashboard' || tab.pinned)
       this.persistTabs()
     },
 
     /**
-     * 关闭所有标签页
+     * 关闭所有标签页（保留首页与固定标签）
      */
     closeAllTabs() {
-      this.tabs = [
-        {
+      this.tabs = this.tabs.filter(tab => tab.path === '/dashboard' || tab.pinned)
+      if (!this.tabs.find(t => t.path === '/dashboard')) {
+        this.tabs.unshift({
           name: 'Dashboard',
           path: '/dashboard',
           title: '首页',
           closable: false
-        }
-      ]
-      this.activeTab = '/dashboard'
+        })
+      }
+      if (!this.tabs.find(t => t.path === this.activeTab)) {
+        this.activeTab = this.tabs[0]?.path || '/dashboard'
+      }
+      this.persistTabs()
+    },
+
+    /**
+     * 切换标签固定状态
+     */
+    togglePin(path: string) {
+      const tab = this.tabs.find(t => t.path === path)
+      if (!tab) return
+      tab.pinned = !tab.pinned
+      this.persistTabs()
+    },
+
+    /**
+     * 拖动排序：把 dragPath 标签移动到 targetPath 之前
+     */
+    moveTab(dragPath: string, targetPath: string) {
+      if (!dragPath || dragPath === targetPath) return
+      const from = this.tabs.findIndex(t => t.path === dragPath)
+      const to = this.tabs.findIndex(t => t.path === targetPath)
+      if (from === -1 || to === -1) return
+      const [tab] = this.tabs.splice(from, 1)
+      this.tabs.splice(to, 0, tab)
       this.persistTabs()
     },
     

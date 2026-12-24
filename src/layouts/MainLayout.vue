@@ -106,7 +106,15 @@
       </el-header>
       
       <!-- 标签页区域 -->
-      <div class="tabs-container" @contextmenu="onTabsContextMenu">
+      <div
+        class="tabs-container"
+        @contextmenu="onTabsContextMenu"
+        @dragstart="onTabDragStart"
+        @dragover="onTabDragOver"
+        @dragleave="onTabDragLeave"
+        @drop="onTabDrop"
+        @dragend="onTabDragEnd"
+      >
         <el-tabs
           v-model="activeTab"
           type="card"
@@ -118,10 +126,16 @@
           <el-tab-pane
             v-for="tab in tabs"
             :key="tab.path"
-            :label="tab.title"
             :name="tab.path"
             :closable="tab.closable !== false"
-          />
+          >
+            <template #label>
+              <span class="tab-label">
+                <el-icon v-if="tab.pinned" class="tab-pin"><StarFilled /></el-icon>
+                {{ tab.title }}
+              </span>
+            </template>
+          </el-tab-pane>
         </el-tabs>
 
         <!-- 标签右键菜单 -->
@@ -131,6 +145,7 @@
             class="tab-ctx-menu"
             :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
           >
+            <li @click="ctxAction('togglePin')">{{ ctxMenuPinned ? '取消固定' : '固定标签' }}</li>
             <li @click="ctxAction('closeCurrent')">关闭当前</li>
             <li @click="ctxAction('closeLeft')">关闭左边</li>
             <li @click="ctxAction('closeRight')">关闭右边</li>
@@ -165,7 +180,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, onUpdated, watch, nextTick } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -181,7 +196,8 @@ import {
   Search,
   Bell,
   FullScreen,
-  Setting
+  Setting,
+  StarFilled
 } from '@element-plus/icons-vue'
 import MenuItem from './components/MenuItem.vue'
 import MessageBell from '@/components/MessageBell.vue'
@@ -314,6 +330,8 @@ const handleTabCommand = (command) => {
 // 标签右键菜单
 const ctxMenu = ref({ visible: false, x: 0, y: 0, path: '' })
 
+const ctxMenuPinned = computed(() => tabs.value.find(t => t.path === ctxMenu.value.path)?.pinned === true)
+
 function onTabsContextMenu(e) {
   let el = e.target
   while (el && el !== e.currentTarget) {
@@ -338,7 +356,9 @@ function ctxAction(action) {
   const target = ctxMenu.value.path || route.path
   closeCtxMenu()
   if (!target) return
-  if (action === 'closeCurrent') {
+  if (action === 'togglePin') {
+    tabsStore.togglePin(target)
+  } else if (action === 'closeCurrent') {
     const newActive = tabsStore.removeTab(target)
     if (newActive && newActive !== route.path) router.push(newActive)
   } else if (action === 'closeLeft') {
@@ -357,11 +377,73 @@ function ctxAction(action) {
   }
 }
 
+// ===== 标签拖动排序（HTML5 DnD，事件委托在 tabs-container 上）=====
+let dragPath = ''
+
+const tabItemPath = (el) => {
+  // Element Plus 给每个标签项渲染 id="tab-<name>"，name 即标签 path
+  const id = el?.id || ''
+  return id.startsWith('tab-') ? id.slice(4) : ''
+}
+
+// el-tab-pane 不透传 draggable，需在渲染后给标签项 DOM 补上
+const attachTabDraggable = () => {
+  document.querySelectorAll('.tabs-wrapper .el-tabs__item').forEach(el => {
+    if (!el.hasAttribute('draggable')) el.setAttribute('draggable', 'true')
+  })
+}
+
+const clearDragHint = () => {
+  document.querySelectorAll('.tabs-wrapper .el-tabs__item.drag-over')
+    .forEach(el => el.classList.remove('drag-over'))
+}
+
+const onTabDragStart = (e) => {
+  const item = e.target.closest?.('.el-tabs__item')
+  if (!item) return
+  dragPath = tabItemPath(item)
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', dragPath)
+}
+
+const onTabDragOver = (e) => {
+  const item = e.target.closest?.('.el-tabs__item')
+  if (!item || !dragPath) return
+  e.preventDefault()
+  e.dataTransfer.dropEffect = 'move'
+  if (tabItemPath(item) !== dragPath) item.classList.add('drag-over')
+}
+
+const onTabDragLeave = (e) => {
+  const item = e.target.closest?.('.el-tabs__item')
+  item?.classList.remove('drag-over')
+}
+
+const onTabDrop = (e) => {
+  const item = e.target.closest?.('.el-tabs__item')
+  clearDragHint()
+  if (!item || !dragPath) return
+  e.preventDefault()
+  tabsStore.moveTab(dragPath, tabItemPath(item))
+  dragPath = ''
+}
+
+const onTabDragEnd = () => {
+  clearDragHint()
+  dragPath = ''
+}
+
 onMounted(() => {
   document.addEventListener('click', closeCtxMenu)
   document.addEventListener('contextmenu', (e) => {
     if (!e.target?.closest?.('.tab-ctx-menu')) closeCtxMenu()
   })
+  nextTick(attachTabDraggable)
+})
+
+// 标签增删或界面重渲染后补 draggable（新 DOM 不带属性）
+onUpdated(() => {
+  nextTick(attachTabDraggable)
 })
 
 const toggleCollapse = () => {
@@ -823,6 +905,24 @@ html.dark .tabs-container {
   background: var(--cw-tab-bg);
   color: var(--cw-tab-text);
   transition: all 0.2s ease;
+}
+
+.tabs-container :deep(.el-tabs__item .tab-label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabs-container :deep(.el-tabs__item .tab-pin) {
+  font-size: 12px;
+  color: var(--cw-tab-active-text);
+  opacity: 0.85;
+}
+
+.tabs-container :deep(.el-tabs__item.drag-over) {
+  border-color: var(--cw-tab-active-border);
+  background: var(--cw-tab-bg-hover);
+  opacity: 0.7;
 }
 
 .tabs-container :deep(.el-tabs__item.is-active) {

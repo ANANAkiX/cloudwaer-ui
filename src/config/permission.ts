@@ -360,6 +360,11 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
     { permissionCode: 'sentinel:machine:remove', visible: true }
   ],
 
+  // 请求日志
+  'requestlogRecord': [
+    { permissionCode: 'requestlog:record:export', visible: true }
+  ],
+
   // Sentinel - 流控规则
   'sentinelFlow': [
     { permissionCode: 'sentinel:flow:add', visible: true },
