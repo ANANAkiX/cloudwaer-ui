@@ -88,6 +88,34 @@ export interface SentinelDashboardSummary {
   qpsPoints: SentinelQpsPoint[]
 }
 
+/**
+ * Sentinel 接口可用性探测（单体 boot 未内嵌 sentinel 管理模块，接口恒 404）。
+ * 首次 404 后记入 sessionStorage，本标签页内不再请求；点「刷新」重探测。
+ */
+const SENTINEL_PROBE_KEY = 'cloudwaer.dashboard.sentinel'
+
+function sentinelMissing(): boolean {
+  try {
+    return sessionStorage.getItem(SENTINEL_PROBE_KEY) === 'missing'
+  } catch {
+    return false
+  }
+}
+
+/** 手动刷新时重置探测（如单体↔微服务切换后恢复调用） */
+export function resetSentinelProbe(): void {
+  try {
+    sessionStorage.removeItem(SENTINEL_PROBE_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+/** 单体模式下跳过 Sentinel 请求 */
+export function shouldLoadSentinel(): boolean {
+  return !sentinelMissing()
+}
+
 /** 博客最新文章（公开读） */
 export interface DashboardArticle {
   id: string | number
@@ -122,9 +150,25 @@ export function getWorkflowDashboardSummary(): Promise<WorkflowDashboardSummary>
   return request.get('/workflow/dashboard/summary')
 }
 
-/** Sentinel 统计 */
-export function getSentinelDashboardSummary(): Promise<SentinelDashboardSummary> {
-  return request.get('/sentinel/dashboard/summary')
+/** Sentinel 统计；单体模式 404 静默降级为 null（不弹 toast、记标记后本会话不再请求） */
+export async function getSentinelDashboardSummary(): Promise<SentinelDashboardSummary | null> {
+  if (!shouldLoadSentinel()) return null
+  try {
+    return await request.get('/sentinel/dashboard/summary', { silent: true })
+  } catch (e: unknown) {
+    const err = e as { response?: { status?: number }; message?: string }
+    const status = err?.response?.status
+    const notFound = status === 404 || (status == null && String(err?.message || '').includes('不存在'))
+    if (notFound) {
+      try {
+        sessionStorage.setItem(SENTINEL_PROBE_KEY, 'missing')
+      } catch {
+        // ignore
+      }
+      return null
+    }
+    throw e
+  }
 }
 
 /** 博客最新已发布文章 */

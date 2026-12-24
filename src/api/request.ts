@@ -5,6 +5,13 @@ import router from '@/router'
 import {Result} from '@/types'
 import {disconnectWs} from '@/utils/ws.ts'
 
+// 可选接口静默标记：silent=true 时不弹错误 toast（如单体模式下 Sentinel 接口 404 降级）
+declare module 'axios' {
+    export interface AxiosRequestConfig {
+        silent?: boolean
+    }
+}
+
 const request = axios.create({
     baseURL: '/api',
     timeout: 60000
@@ -200,6 +207,7 @@ request.interceptors.request.use(
 request.interceptors.response.use(
     (response: AxiosResponse<Result>) => {
         const res = response.data
+        const silent = response.config.silent === true
         // 检查是否是Result格式的响应
         if (res && typeof res === 'object' && 'code' in res) {
             if (res.code === 200) {
@@ -208,7 +216,7 @@ request.interceptors.response.use(
             } else {
                 // 业务错误（code不为200），显示错误消息
                 if (res.code === 403) {
-                    showErrorMessage(res.message || '没有访问权限')
+                    if (!silent) showErrorMessage(res.message || '没有访问权限')
                 } else if (res.code === 401) {
                     // 401未授权，显示错误消息并跳转登录
                     showErrorMessage(res.message || '未登录或Token无效')
@@ -218,7 +226,7 @@ request.interceptors.response.use(
                     return
                 } else {
                     // 其他错误，显示错误消息
-                    showErrorMessage(res.message || '请求失败')
+                    if (!silent) showErrorMessage(res.message || '请求失败')
                 }
                 return Promise.reject(new Error(res.message || '请求失败'))
             }
@@ -230,6 +238,7 @@ request.interceptors.response.use(
     (error: AxiosError<Result>) => {
         // 处理HTTP错误响应（status不为200的情况）
         // 注意：如果后端返回200状态码但code是403，会走上面的success回调，不会走这里
+        const silent = error.config?.silent === true
         if (error.response) {
             const status = error.response.status
             const data = error.response.data
@@ -238,7 +247,7 @@ request.interceptors.response.use(
             if (data && typeof data === 'object' && 'code' in data && 'message' in data) {
                 // 403权限错误
                 if (status === 403 || data.code === 403) {
-                    showErrorMessage(data.message || '没有访问权限')
+                    if (!silent) showErrorMessage(data.message || '没有访问权限')
                 } else if (status === 401 || data.code === 401) {
                     // 401未授权
                     showErrorMessage(data.message || '未登录或Token无效')
@@ -247,24 +256,24 @@ request.interceptors.response.use(
                     toLogin()
                 } else {
                     // 其他错误
-                    showErrorMessage(data.message || error.message || '网络错误')
+                    if (!silent) showErrorMessage(data.message || error.message || '网络错误')
                 }
             } else {
                 // 非Result格式的错误响应
                 if (status === 403) {
-                    showErrorMessage('没有访问权限')
+                    if (!silent) showErrorMessage('没有访问权限')
                 } else if (status === 401) {
                     showErrorMessage('未登录或Token无效')
                     const userStore = useUserStore()
                     userStore.logout()
                     toLogin()
                 } else {
-                    showErrorMessage(error.message || '网络错误')
+                    if (!silent) showErrorMessage(error.message || '网络错误')
                 }
             }
         } else {
             // 网络错误或其他错误（没有response对象）
-            showErrorMessage(error.message || '网络错误')
+            if (!silent) showErrorMessage(error.message || '网络错误')
         }
         return Promise.reject(error)
     }
