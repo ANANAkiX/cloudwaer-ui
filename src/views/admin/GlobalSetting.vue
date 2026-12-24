@@ -24,7 +24,12 @@
             <el-button @click="handleGenerateKeys">生成 RSA 密钥对</el-button>
             <el-tag type="info" size="small">用于登录密码传输加密；生成后开启开关并「发布设置」生效</el-tag>
           </div>
-          <div class="setting-list">
+          <DashboardLayoutEditor
+            v-if="tab.name === 'dashboard'"
+            v-model="layoutItems"
+            @reset="resetLayoutDraft"
+          />
+          <div v-else class="setting-list">
             <div v-for="item in tab.items" :key="item.settingKey" class="setting-row">
               <div class="setting-label">
                 <span>{{ item.remark || item.settingKey }}</span>
@@ -156,6 +161,11 @@ import {
 import {message} from '@/api/request.ts'
 import {checkButtonPermission} from '@/utils/permission.ts'
 import {ElMessageBox} from 'element-plus'
+import DashboardLayoutEditor from '@/components/dashboard/DashboardLayoutEditor.vue'
+import {
+  DEFAULT_DASHBOARD_ITEMS,
+  type DashboardLayoutItem
+} from '@/api/dashboard.ts'
 
 const loading = ref<boolean>(false)
 const saving = ref<boolean>(false)
@@ -175,6 +185,8 @@ const canOauthDelete = checkButtonPermission('globalsetting', 'admin:oauth:delet
 const settingTabs = computed(() => {
   const groups: Record<string, SettingItem[]> = {captcha: [], auth: [], security: [], system: []}
   for (const item of items.value) {
+    // dashboard.layout 走「数据大屏」可视化编辑器，不在系统列表里出原始 JSON
+    if (item.settingKey === 'dashboard.layout') continue
     const bucket = item.groupKey === 'captcha' ? 'captcha'
       : (item.groupKey === 'jwt' || item.groupKey === 'auth') ? 'auth'
         : item.groupKey === 'security' ? 'security' : 'system'
@@ -184,9 +196,49 @@ const settingTabs = computed(() => {
     {name: 'captcha', label: '验证码', items: groups.captcha},
     {name: 'auth', label: '登录与 Token', items: groups.auth},
     {name: 'security', label: '安全', items: groups.security},
-    {name: 'system', label: '系统', items: groups.system}
+    {name: 'system', label: '系统', items: groups.system},
+    {name: 'dashboard', label: '数据大屏', items: []}
   ]
 })
+
+// ---- 首页大屏布局（dashboard.layout 草稿，走页面级 保存 → 发布） ----
+
+const parseLayoutItems = (raw?: string): DashboardLayoutItem[] => {
+  if (!raw) return DEFAULT_DASHBOARD_ITEMS.map(i => ({...i}))
+  try {
+    const parsed = JSON.parse(raw)
+    const arr = Array.isArray(parsed?.items) ? parsed.items : null
+    if (arr && arr.length) {
+      return arr
+        .filter((i: {key?: string}) => i && typeof i.key === 'string')
+        .map((i: {key: DashboardLayoutItem['key']; span?: number; visible?: boolean}) => ({
+          key: i.key,
+          span: Number(i.span) || 6,
+          visible: i.visible !== false
+        }))
+    }
+  } catch {
+    // 草稿损坏时回落代码默认
+  }
+  return DEFAULT_DASHBOARD_ITEMS.map(i => ({...i}))
+}
+
+const layoutItems = computed<DashboardLayoutItem[]>({
+  get: () => parseLayoutItems(draft['dashboard.layout']),
+  set: v => {
+    draft['dashboard.layout'] = JSON.stringify({
+      version: 1,
+      scope: 'GLOBAL',
+      userConfigurable: false,
+      items: v
+    })
+  }
+})
+
+/** 恢复代码默认：清空草稿值，保存后发布即回落兜底 */
+const resetLayoutDraft = (): void => {
+  draft['dashboard.layout'] = ''
+}
 
 const pendingCount = computed(() => items.value.filter(i => i.pendingPublish).length)
 
