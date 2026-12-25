@@ -52,6 +52,8 @@ export interface SearchSource {
   engine?: string
   indexName?: string
   permissionCode?: string
+  /** 模块私有扩展 JSON（owner / feignPath） */
+  configJson?: string
   fields?: SearchField[]
 }
 

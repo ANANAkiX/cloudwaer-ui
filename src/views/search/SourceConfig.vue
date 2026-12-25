@@ -95,6 +95,13 @@ const toggleField = (f: SearchField) => {
           <template #default="{ row }">{{ typeLabel(row.sourceType) }}</template>
         </el-table-column>
         <el-table-column prop="title" label="名称" min-width="120" />
+        <el-table-column label="引擎" width="80">
+          <template #default="{ row }">
+            <el-tag :type="row.engine === 'es' ? 'primary' : 'info'" size="small">
+              {{ row.engine === 'es' ? 'ES' : 'LIKE' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="routePath" label="跳转" min-width="140" show-overflow-tooltip />
         <el-table-column label="启用" width="80">
           <template #default="{ row }">
@@ -147,6 +154,13 @@ const toggleField = (f: SearchField) => {
       width="520px"
       append-to-body
     >
+      <div class="engine-row">
+        <span class="engine-label">检索引擎</span>
+        <el-select v-model="editing.engine" style="width: 180px">
+          <el-option label="ES（需定时同步，推荐）" value="es" />
+          <el-option label="SQL LIKE（实时，回退）" value="like" />
+        </el-select>
+      </div>
       <div class="field-list">
         <div
           v-for="f in fieldDraft"
@@ -189,6 +203,18 @@ const toggleField = (f: SearchField) => {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+.engine-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.engine-label {
+  font-size: 14px;
+  color: var(--ink, #111827);
 }
 
 .field-list {
