@@ -94,6 +94,8 @@ export const jobInfoApi = {
     executorHandler?: string
     author?: string
     triggerStatus?: number
+    /** 是否把业务侧登记的一次性任务（内部维护）一并查出来，默认 false 只看常规任务 */
+    includeOnce?: boolean
   }) =>
     post('/job/jobinfo/pageList', {
       start: (params.current - 1) * params.size,
@@ -103,7 +105,8 @@ export const jobInfoApi = {
       jobDesc: params.jobDesc ?? '',
       executorHandler: params.executorHandler ?? '',
       // 上游该参数为必填，缺省会 400（Missing request parameter 'author'）
-      author: params.author ?? ''
+      author: params.author ?? '',
+      includeOnce: params.includeOnce === true
     }) as Promise<JobPageResult<JobInfo>>,
   add: (data: JobInfo) => post('/job/jobinfo/add', data as any),
   update: (data: JobInfo) => post('/job/jobinfo/update', data as any),
@@ -159,5 +162,37 @@ export const jobLogApi = {
 /** 调度概览 */
 export const jobDashboardApi = {
   chartInfo: (startDate: string, endDate: string) =>
-    get('/job/chartInfo', { startDate, endDate }) as Promise<{ triggerDayList: string[]; triggerDayCount: number[] }>
+    get('/job/chartInfo', { startDate, endDate }) as Promise<{
+      triggerDayList: string[]
+      triggerDayCountRunningList: number[]
+      triggerDayCountSucList: number[]
+      triggerDayCountFailList: number[]
+      triggerCountRunningTotal: number
+      triggerCountSucTotal: number
+      triggerCountFailTotal: number
+    }>,
+  /** 统计 + 任务列表（含最近一次执行结果） */
+  overview: (includeOnce = false) =>
+    get('/job/dashboard/overview', { includeOnce }) as Promise<{
+      job: { total: number; running: number; stopped: number; onceCount: number }
+      today: { triggerCount: number; successCount: number; failCount: number; runningCount: number }
+      executor: { groupCount: number; onlineCount: number }
+      trend: { days: string[]; suc: number[]; fail: number[]; running: number[] }
+      jobs: JobOverviewRow[]
+    }>
+}
+
+export interface JobOverviewRow {
+  id: number
+  jobGroup: number
+  jobDesc: string
+  executorHandler: string
+  triggerStatus: number
+  triggerNextTime: number
+  glueRemark?: string
+  groupTitle?: string
+  lastTriggerTime?: string
+  lastHandleCode?: number
+  lastHandleTime?: string
+  lastDuration?: number
 }

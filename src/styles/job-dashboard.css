@@ -1,0 +1,162 @@
+/* 调度概览（views/job/Dashboard.vue 专用；样式集中在此，组件内不写 CSS） */
+
+.job-dashboard-page {
+  padding: 0;
+}
+
+.job-dashboard-page .dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.job-dashboard-page .dash-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.job-dashboard-page .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.job-dashboard-page .stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 12px;
+  min-height: 82px;
+  border-radius: 10px;
+  border: 1px solid var(--cw-border);
+  background: var(--cw-surface);
+  color: var(--cw-text);
+  justify-content: center;
+}
+
+.job-dashboard-page .stat-name {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.job-dashboard-page .stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cw-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.job-dashboard-page .stat-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.job-dashboard-page .stat-card.is-success .stat-value {
+  color: var(--el-color-success);
+}
+
+.job-dashboard-page .stat-card.is-danger .stat-value {
+  color: var(--el-color-danger);
+}
+
+.job-dashboard-page .stat-card.is-muted .stat-value {
+  color: var(--muted);
+}
+
+.job-dashboard-page .trend-card {
+  margin-bottom: 14px;
+}
+
+.job-dashboard-page .trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 150px;
+  padding: 4px 2px 0;
+}
+
+.job-dashboard-page .trend-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+
+.job-dashboard-page .trend-bar-group {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+}
+
+.job-dashboard-page .trend-bar {
+  width: 12px;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--cw-accent);
+}
+
+.job-dashboard-page .trend-bar.is-fail {
+  background: var(--el-color-danger);
+}
+
+.job-dashboard-page .trend-bar.is-running {
+  background: var(--el-color-warning);
+}
+
+.job-dashboard-page .trend-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.job-dashboard-page .trend-legend {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.job-dashboard-page .legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+  background: var(--cw-accent);
+}
+
+.job-dashboard-page .legend-dot.is-fail {
+  background: var(--el-color-danger);
+}
+
+.job-dashboard-page .legend-dot.is-running {
+  background: var(--el-color-warning);
+}
+
+.job-dashboard-page .once-tag {
+  margin-left: 6px;
+}
+
+@media (max-width: 1400px) {
+  .job-dashboard-page .stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .job-dashboard-page .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

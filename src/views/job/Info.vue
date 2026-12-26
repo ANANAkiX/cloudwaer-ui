@@ -10,6 +10,7 @@
             </el-select>
             <el-input v-model="query.jobDesc" placeholder="任务描述" clearable style="width: 160px" />
             <el-input v-model="query.executorHandler" placeholder="JobHandler" clearable style="width: 180px" />
+            <el-checkbox v-model="query.includeOnce">含内部一次性任务</el-checkbox>
             <el-button type="primary" @click="loadData">查询</el-button>
             <el-button v-if="canSave" type="success" @click="openDialog()">新增任务</el-button>
           </div>
@@ -171,7 +172,7 @@ const handlerOptions = ref<string[]>([])
 const handlersLoading = ref(false)
 const total = ref(0)
 
-const query = reactive({ current: 1, size: 10, jobGroup: undefined as number | undefined, jobDesc: '', executorHandler: '' })
+const query = reactive({ current: 1, size: 10, jobGroup: undefined as number | undefined, jobDesc: '', executorHandler: '', includeOnce: false })
 
 const emptyForm = (): JobInfo => ({
   jobGroup: groups.value[0]?.id ?? 1,
@@ -318,11 +319,18 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+}
+.card-header > span {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .card-actions {
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .pagination-container {
   margin-top: 20px;
