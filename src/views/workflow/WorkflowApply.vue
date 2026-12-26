@@ -15,16 +15,43 @@
 
       <!-- 可申请流程 -->
       <template v-if="activeTab === 'available'">
-        <div v-loading="loading" class="def-grid">
-          <div v-for="item in defList" :key="item.id" class="def-card" @click="handleStart(item)">
-            <div class="def-card-icon">📋</div>
-            <div class="def-card-body">
-              <div class="def-card-title">{{ item.defName }}</div>
-              <div class="def-card-desc">{{ item.remark || item.category || '-' }}</div>
-              <div class="def-card-meta">v{{ item.version }}</div>
+        <div class="apply-toolbar">
+          <el-input v-model="keyword" placeholder="搜索流程名称 / 标识" clearable style="width: 260px"
+            @keyup.enter="onSearch" @clear="onSearch">
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
+        </div>
+        <div class="apply-body">
+          <div class="apply-cats">
+            <div v-for="cat in categoryOptions" :key="cat.value" class="apply-cat"
+              :class="{ active: categoryFilter === cat.value }" @click="onCategoryChange(cat.value)">
+              {{ cat.label }}
             </div>
           </div>
-          <el-empty v-if="defList.length === 0 && !loading" description="暂无可申请的流程" />
+          <div v-loading="loading" class="apply-main">
+            <div class="def-grid">
+              <div v-for="item in defList" :key="item.id" class="def-card" @click="handleStart(item)">
+                <div class="def-card-title">{{ item.defName }}</div>
+                <div class="def-card-desc">{{ item.remark || item.defKey }}</div>
+                <div class="def-card-meta">
+                  <span class="def-cat-tag">{{ getCategoryLabel(item.category) }}</span>
+                  <span>v{{ item.version }}</span>
+                  <span v-if="lastStartedMap[item.defKey]" class="def-last">
+                    上次发起 {{ lastStartedMap[item.defKey] }}
+                  </span>
+                </div>
+              </div>
+              <el-empty v-if="defList.length === 0 && !loading" class="def-empty" :image-size="72"
+                description="暂无可申请的流程" />
+            </div>
+            <div class="pagination-container">
+              <el-pagination v-model:current-page="defPagination.current" v-model:page-size="defPagination.size"
+                :page-sizes="[12, 24, 48]" :total="defPagination.total" layout="total, sizes, prev, pager, next"
+                @size-change="loadAvailable" @current-change="loadAvailable" />
+            </div>
+          </div>
         </div>
       </template>
 
@@ -44,6 +71,8 @@
           <el-table-column label="操作" width="100" align="center">
             <template #default="{ row }">
               <el-button link type="primary" @click="handleView(row)">查看</el-button>
+              <el-button v-if="row.instStatus === 3 || row.instStatus === 6" link type="warning"
+                @click="handleRestart(row)">重新发起</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -105,28 +134,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import FormRenderer from '@/components/workflow/FormRenderer.vue'
 import type { FormField } from '@/components/workflow/FormRenderer.vue'
+import { useDict } from '@/utils/dict'
 import {
-  getWorkflowDefs,
+  getStartableDefs,
   getStartedInstances,
   startWorkflow,
   getWorkflowFormDetail,
+  restartWorkflowInstance,
   type WorkflowDef,
   type WorkflowInstance
 } from '@/api/workflow'
 
 const activeTab = ref<'available' | 'started'>('available')
-const router = useRouter()
 const loading = ref(false)
 const submitting = ref(false)
 
 const defList = ref<WorkflowDef[]>([])
 const instanceList = ref<WorkflowInstance[]>([])
 const pagination = reactive({ current: 1, size: 10, total: 0 })
+const defPagination = reactive({ current: 1, size: 12, total: 0 })
+
+const categoryFilter = ref('all')
+const keyword = ref('')
+const { dicts } = useDict(['workflow_def_category'])
+
+const categoryOptions = computed(() => [
+  { value: 'all', label: '全部' },
+  ...(dicts.value.workflow_def_category || []).map(d => ({ value: d.value, label: d.label }))
+])
+
+// defKey → 最近一次发起时间，用于卡片上标出「上次发起」
+const lastStartedMap = ref<Record<string, string>>({})
 
 const startVisible = ref(false)
 const detailVisible = ref(false)
@@ -141,30 +184,80 @@ const startForm = reactive({
   formData: {} as Record<string, any>
 })
 
-onMounted(() => loadData())
+onMounted(() => {
+  loadData()
+  loadLastStarted()
+})
 
 function onTabChange() {
   pagination.current = 1
+  defPagination.current = 1
   loadData()
 }
 
 async function loadData() {
+  if (activeTab.value === 'available') {
+    await loadAvailable()
+    return
+  }
   loading.value = true
   try {
-    if (activeTab.value === 'available') {
-      const res: any = await getWorkflowDefs({ current: 1, size: 100 })
-      defList.value = res?.records?.filter((d: any) => d.defStatus === 1) || []
-    } else {
-      const res: any = await getStartedInstances({
-        current: pagination.current,
-        size: pagination.size
-      })
-      instanceList.value = res?.records || []
-      pagination.total = res?.total || 0
-    }
+    const res: any = await getStartedInstances({
+      current: pagination.current,
+      size: pagination.size
+    })
+    instanceList.value = res?.records || []
+    pagination.total = res?.total || 0
   } finally {
     loading.value = false
   }
+}
+
+async function loadAvailable() {
+  loading.value = true
+  try {
+    const res: any = await getStartableDefs({
+      current: defPagination.current,
+      size: defPagination.size,
+      category: categoryFilter.value === 'all' ? undefined : categoryFilter.value,
+      keyword: keyword.value.trim() || undefined
+    })
+    defList.value = res?.records || []
+    defPagination.total = res?.total || 0
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadLastStarted() {
+  try {
+    const res: any = await getStartedInstances({ current: 1, size: 50 })
+    const map: Record<string, string> = {}
+    for (const inst of res?.records || []) {
+      if (inst.defKey && !map[inst.defKey]) {
+        map[inst.defKey] = formatTime(inst.startTime)
+      }
+    }
+    lastStartedMap.value = map
+  } catch { /* ignore */ }
+}
+
+function onSearch() {
+  defPagination.current = 1
+  loadAvailable()
+}
+
+function onCategoryChange(value: string) {
+  if (categoryFilter.value === value) return
+  categoryFilter.value = value
+  defPagination.current = 1
+  loadAvailable()
+}
+
+function getCategoryLabel(category?: string): string {
+  if (!category) return '未分类'
+  const item = (dicts.value.workflow_def_category || []).find(d => d.value === category)
+  return item?.label || category
 }
 
 function formatTime(time?: string): string {
@@ -173,9 +266,16 @@ function formatTime(time?: string): string {
 
 function getStatusType(status?: number): any {
   const map: Record<number, any> = {
-    0: 'primary', 1: 'success', 2: 'warning', 3: 'danger', 4: 'info', 5: 'info'
+    0: 'primary', 1: 'success', 2: 'warning', 3: 'danger', 4: 'info', 5: 'info', 6: 'warning'
   }
   return map[status || 0] || 'info'
+}
+
+async function handleRestart(row: WorkflowInstance) {
+  await ElMessageBox.confirm('确认重新发起该流程？', '重新发起', { type: 'warning' })
+  await restartWorkflowInstance(row.instanceId as string)
+  ElMessage.success('已重新发起')
+  await loadData()
 }
 
 async function handleStart(def: WorkflowDef) {
@@ -285,45 +385,92 @@ async function handleDelete(row: WorkflowInstance) {
   gap: 10px;
 }
 
+.apply-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.apply-body {
+  display: flex;
+  gap: 16px;
+  min-height: 240px;
+}
+
+.apply-cats {
+  flex: none;
+  width: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid var(--border);
+}
+
+.apply-cat {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.apply-cat:hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--card));
+  color: var(--ink);
+}
+
+.apply-cat.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.apply-main {
+  flex: 1;
+  min-width: 0;
+}
+
 .def-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: 12px;
   min-height: 200px;
 }
 
+/* 空态与卡片共用同一块区域，避免「无数据反而更高」的高度跳变 */
+.def-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  padding: 0;
+}
+
+.def-empty :deep(.el-empty__description) {
+  margin-top: 8px;
+}
+
 .def-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border, #e2e8f0);
+  padding: 14px 16px;
+  border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s;
-  background: var(--card, #fff);
+  background: var(--card);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 
 .def-card:hover {
-  border-color: #3b82f6;
-  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.15);
+  border-color: var(--accent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 18%, transparent);
   transform: translateY(-2px);
-}
-
-.def-card-icon {
-  font-size: 32px;
-}
-
-.def-card-body {
-  flex: 1;
-  min-width: 0;
 }
 
 .def-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink, #333);
-  margin-bottom: 4px;
+  color: var(--ink);
+  margin-bottom: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -331,13 +478,32 @@ async function handleDelete(row: WorkflowInstance) {
 
 .def-card-desc {
   font-size: 12px;
-  color: var(--muted, #888);
-  margin-bottom: 4px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .def-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
-  color: var(--muted, #aaa);
+  color: var(--muted);
+}
+
+.def-cat-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  flex: none;
+}
+
+.def-last {
+  margin-left: auto;
+  flex: none;
 }
 
 .pagination-container {

@@ -31,7 +31,7 @@
 
       <!-- 待办 / 已办 -->
       <el-table
-        v-if="activeTab === 'todo' || activeTab === 'done'"
+        v-if="activeTab === 'todo' || activeTab === 'timeout' || activeTab === 'done'"
         v-loading="loading"
         :data="tableData"
         border
@@ -359,6 +359,7 @@ import HistoryTimeline from '@/components/workflow/HistoryTimeline.vue'
 import FlowCanvas from '@/components/workflow/FlowCanvas.vue'
 import {
   getTodoTasks,
+  getTimeoutTasks,
   getDoneTasks,
   claimWorkflowTask,
   completeWorkflowTask,
@@ -378,10 +379,11 @@ import {
 import { inbox, markRead as markMessagesRead, markAllRead as markAllMessagesRead, type MessageItem } from '@/api/message'
 import { messageLink } from '@/utils/messageLink'
 
-type TabKey = 'todo' | 'done' | 'cc' | 'notify'
+type TabKey = 'todo' | 'timeout' | 'done' | 'cc' | 'notify'
 
 const entries: { key: TabKey; label: string }[] = [
   { key: 'todo', label: '待办' },
+  { key: 'timeout', label: '已超时' },
   { key: 'done', label: '已办' },
   { key: 'cc', label: '抄送给我' },
   { key: 'notify', label: '系统通知' }
@@ -395,7 +397,7 @@ const ccList = ref<WorkflowCcRecord[]>([])
 const notifyList = ref<MessageItem[]>([])
 const notifyPool = ref<MessageItem[]>([])
 const pagination = reactive({ current: 1, size: 10, total: 0 })
-const counts = reactive<Record<TabKey, number>>({ todo: 0, done: 0, cc: 0, notify: 0 })
+const counts = reactive<Record<TabKey, number>>({ todo: 0, timeout: 0, done: 0, cc: 0, notify: 0 })
 
 const detailVisible = ref(false)
 const detailTask = ref<WorkflowTask | null>(null)
@@ -462,13 +464,15 @@ function closeDetail() {
 
 async function loadCounts() {
   try {
-    const [todoRes, doneRes, ccRes, msgRes]: any[] = await Promise.all([
+    const [todoRes, timeoutRes, doneRes, ccRes, msgRes]: any[] = await Promise.all([
       getTodoTasks({ current: 1, size: 1 }),
+      getTimeoutTasks({ current: 1, size: 1 }),
       getDoneTasks({ current: 1, size: 1 }),
       getMyCcRecords({ current: 1, size: 1 }),
       inbox(1, 100)
     ])
     counts.todo = Number(todoRes?.total || 0)
+    counts.timeout = Number(timeoutRes?.total || 0)
     counts.done = Number(doneRes?.total || 0)
     counts.cc = Number(ccRes?.total || 0)
     counts.notify = (msgRes?.records || []).filter(isWorkflowNotify).length
@@ -498,10 +502,16 @@ async function loadData() {
       pagination.total = notifyPool.value.length
     } else {
       const params = { current: pagination.current, size: pagination.size }
-      const res: any = activeTab.value === 'todo' ? await getTodoTasks(params) : await getDoneTasks(params)
+      const res: any =
+        activeTab.value === 'todo'
+          ? await getTodoTasks(params)
+          : activeTab.value === 'timeout'
+            ? await getTimeoutTasks(params)
+            : await getDoneTasks(params)
       tableData.value = res?.records || []
       pagination.total = Number(res?.total || 0)
       if (activeTab.value === 'todo') counts.todo = pagination.total
+      else if (activeTab.value === 'timeout') counts.timeout = pagination.total
       else counts.done = pagination.total
     }
   } finally {
@@ -516,7 +526,7 @@ function formatTime(time?: string): string {
 function resultLabel(row: WorkflowTask): string {
   const byResult: Record<string, string> = { approve: '同意', reject: '驳回', transfer: '转办', return: '退回' }
   if (row.result && byResult[row.result]) return byResult[row.result]
-  const byStatus: Record<number, string> = { 2: '同意', 3: '驳回', 4: '转办', 6: '退回' }
+  const byStatus: Record<number, string> = { 2: '同意', 3: '驳回', 4: '转办', 6: '退回', 7: '已超时' }
   return byStatus[row.taskStatus || 0] || row.statusDesc || '-'
 }
 
@@ -1000,8 +1010,8 @@ function getResultTagType(r?: string): any {
 
 .entry-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .entry-card {
@@ -1009,10 +1019,10 @@ function getResultTagType(r?: string): any {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 28px 18px;
-  min-height: 112px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 14px 10px;
+  min-height: 82px;
+  border-radius: 10px;
   border: 1px solid var(--cw-border);
   background: var(--cw-surface);
   color: var(--cw-text);
@@ -1032,14 +1042,14 @@ function getResultTagType(r?: string): any {
 }
 
 .entry-name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--cw-text);
   opacity: 0.9;
 }
 
 .entry-count {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1;
   color: var(--cw-accent);
@@ -1056,6 +1066,10 @@ function getResultTagType(r?: string): any {
 
 .entry-card.notify .entry-count {
   color: #f59e0b;
+}
+
+.entry-card.timeout .entry-count {
+  color: #f97316;
 }
 
 .content-card :deep(.el-card__body) {
@@ -1233,9 +1247,15 @@ function getResultTagType(r?: string): any {
   word-break: break-word;
 }
 
+@media (max-width: 1200px) {
+  .entry-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .entry-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

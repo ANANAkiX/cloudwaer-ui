@@ -163,6 +163,11 @@ export function getWorkflowDefs(params: PageParams & { category?: string; keywor
   return request.get<PageResult<WorkflowDef>>('/workflow/definition/list', { params })
 }
 
+/** 可申请流程（仅已发布，供流程申请页使用） */
+export function getStartableDefs(params: PageParams & { category?: string; keyword?: string }) {
+  return request.get<PageResult<WorkflowDef>>('/workflow/definition/startable', { params })
+}
+
 export function getWorkflowDefDetail(id: string | number) {
   return request.get<WorkflowDef>('/workflow/definition/detail', { params: { id } })
 }
@@ -290,6 +295,11 @@ export function markAllCcRead() {
 
 export function getTodoTasks(params: PageParams) {
   return request.get<PageResult<WorkflowTask>>('/workflow/task/todo', { params })
+}
+
+/** 已超时待办 */
+export function getTimeoutTasks(params: PageParams) {
+  return request.get<PageResult<WorkflowTask>>('/workflow/task/timeout', { params })
 }
 
 export function getDoneTasks(params: PageParams) {

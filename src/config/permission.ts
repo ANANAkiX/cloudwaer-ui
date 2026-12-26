@@ -345,6 +345,28 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
     { permissionCode: 'workflow:task:delete', visible: true }
   ],
 
+  // 定时任务 - 执行器管理
+  'jobGroup': [
+    { permissionCode: 'job:group:save', visible: true },
+    { permissionCode: 'job:group:update', visible: true },
+    { permissionCode: 'job:group:remove', visible: true }
+  ],
+
+  // 定时任务 - 任务管理
+  'jobInfo': [
+    { permissionCode: 'job:info:save', visible: true },
+    { permissionCode: 'job:info:update', visible: true },
+    { permissionCode: 'job:info:remove', visible: true },
+    { permissionCode: 'job:info:operate', visible: true }
+  ],
+
+  // 定时任务 - 执行日志
+  'jobLog': [
+    { permissionCode: 'job:log:detail', visible: true },
+    { permissionCode: 'job:log:operate', visible: true },
+    { permissionCode: 'job:log:clear', visible: true }
+  ],
+
   // MQ 连接配置
   'mqConfig': [
     { permissionCode: 'admin:mq-config:view', visible: true },

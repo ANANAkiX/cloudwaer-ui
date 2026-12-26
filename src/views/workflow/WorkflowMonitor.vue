@@ -10,6 +10,7 @@
               <el-option label="已完成" :value="1" />
               <el-option label="已挂起" :value="2" />
               <el-option label="被驳回" :value="3" />
+            <el-option label="已超时" :value="6" />
               <el-option label="已终止" :value="4" />
             </el-select>
             <el-input v-model="keyword" placeholder="搜索流程名称/标题" clearable style="width: 200px"
@@ -46,7 +47,8 @@
             <el-button v-if="row.instStatus === 2" link type="success" @click="handleActivate(row)">激活</el-button>
             <el-button v-if="row.instStatus === 0 || row.instStatus === 2" link type="danger"
               @click="handleTerminate(row)">终止</el-button>
-            <el-button v-if="row.instStatus === 3" link type="warning" @click="handleRestart(row)">重启</el-button>
+            <el-button v-if="row.instStatus === 3 || row.instStatus === 6" link type="warning"
+                  @click="handleRestart(row)">重启</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -299,7 +301,7 @@ function formatTime(time?: string): string {
 
 function getStatusType(status?: number): any {
   const map: Record<number, any> = {
-    0: 'primary', 1: 'success', 2: 'warning', 3: 'danger', 4: 'info', 5: 'info'
+    0: 'primary', 1: 'success', 2: 'warning', 3: 'danger', 4: 'info', 5: 'info', 6: 'warning'
   }
   return map[status || 0] || 'info'
 }
@@ -389,7 +391,7 @@ function markNodeStates() {
     else if ([0,1].includes(t.taskStatus||0)) active.add(t.nodeId)
   }
   // 实例已结束：end 节点视为完成，禁止 pending 置灰
-  const finished = detailInstance.value && [1, 3, 4, 5].includes((detailInstance.value as any).instStatus)
+  const finished = detailInstance.value && [1, 3, 4, 5, 6].includes((detailInstance.value as any).instStatus)
   processNodes.value = processNodes.value.map(n => {
     let s = 'pending'
     if (active.has(n.nodeId)) s = 'active'
