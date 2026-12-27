@@ -9,7 +9,6 @@ import {
   getLatestArticles,
   getSentinelDashboardSummary,
   getWorkflowDashboardSummary,
-  resetSentinelProbe,
   type DashboardArticle,
   type DashboardLayout,
   type DashboardSummary,
@@ -91,7 +90,6 @@ async function loadData(): Promise<void> {
     ])
     if (s.status === 'fulfilled') summary.value = s.value
     if (w.status === 'fulfilled') workflow.value = w.value
-    // 单体模式下 Sentinel 接口 404 会静默降级为 null（见 api/dashboard.ts）
     if (se.status === 'fulfilled') sentinel.value = se.value
     if (a.status === 'fulfilled') articles.value = a.value?.records || []
   } finally {
@@ -99,9 +97,7 @@ async function loadData(): Promise<void> {
   }
 }
 
-/** 手动刷新：重置 Sentinel 探测（单体↔微服务切换后可重新探测） */
 function handleRefresh(): void {
-  resetSentinelProbe()
   loadData()
 }
 
