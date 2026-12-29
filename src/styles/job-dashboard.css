@@ -149,6 +149,16 @@
   margin-left: 6px;
 }
 
+/* 时间单元格不换行，避免被挤成两行 */
+.job-dashboard-page .time-cell {
+  white-space: nowrap;
+}
+
+/* 抽屉里的任务信息条（el-drawer 会挂到 body，选择器不挂在页面根节点下） */
+.log-drawer-meta {
+  margin-bottom: 14px;
+}
+
 @media (max-width: 1400px) {
   .job-dashboard-page .stat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

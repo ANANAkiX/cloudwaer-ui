@@ -95,43 +95,85 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="最近执行" min-width="180" show-overflow-tooltip>
+          <el-table-column label="最近执行" min-width="165">
             <template #default="{ row }">
-              <span>{{ formatTime(row.lastTriggerTime) }}</span>
+              <span class="time-cell" :title="formatTime(row.lastTriggerTime)">{{ formatShort(row.lastTriggerTime) }}</span>
               <el-tag v-if="row.lastHandleCode === 200" type="success" size="small" class="once-tag">成功</el-tag>
               <el-tag v-else-if="row.lastHandleCode === 500" type="danger" size="small" class="once-tag">失败</el-tag>
               <el-tag v-else-if="row.lastHandleCode === 0" type="warning" size="small" class="once-tag">执行中</el-tag>
               <span v-if="row.lastDuration >= 0" class="stat-sub"> · {{ formatDuration(row.lastDuration) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="下次触发" width="150">
+          <el-table-column label="下次触发" width="120">
             <template #default="{ row }">
-              {{ row.triggerStatus === 1 ? formatTime(row.triggerNextTime) : '—' }}
+              <span
+                class="time-cell"
+                :title="row.triggerStatus === 1 ? formatTime(row.triggerNextTime) : ''"
+              >
+                {{ row.triggerStatus === 1 ? formatShort(row.triggerNextTime) : '—' }}
+              </span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column label="操作" width="90" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" @click="goInfo(row)">任务</el-button>
-              <el-button link type="primary" @click="goLog(row)">日志</el-button>
+              <el-button v-if="canLog" link type="primary" @click="openLogDrawer(row)">日志</el-button>
             </template>
           </el-table-column>
         </el-table>
       </div>
     </el-card>
+
+    <!-- 任务信息 + 执行日志：不跳页，当前页抽屉内展示 -->
+    <el-drawer
+      v-model="logDrawerVisible"
+      :title="logDrawerRow ? `任务 · ${logDrawerRow.jobDesc}` : '任务详情'"
+      size="72%"
+    >
+      <template v-if="logDrawerRow">
+        <el-descriptions :column="3" border size="small" class="log-drawer-meta">
+          <el-descriptions-item label="执行器">
+            {{ logDrawerRow.groupTitle || groupTitle(logDrawerRow.jobGroup) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="JobHandler">{{ logDrawerRow.executorHandler }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="logDrawerRow.triggerStatus === 1 ? 'success' : 'info'" size="small">
+              {{ logDrawerRow.triggerStatus === 1 ? '运行中' : '已停止' }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="最近执行">{{ formatTime(logDrawerRow.lastTriggerTime) }}</el-descriptions-item>
+          <el-descriptions-item label="下次触发">
+            {{ logDrawerRow.triggerStatus === 1 ? formatTime(logDrawerRow.triggerNextTime) : '—' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="任务ID">{{ logDrawerRow.id }}</el-descriptions-item>
+        </el-descriptions>
+
+        <JobLogTable
+          v-if="logDrawerVisible"
+          :key="logDrawerKey"
+          :job-id="logDrawerRow.id"
+          :page-size="20"
+        />
+      </template>
+    </el-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { jobDashboardApi, jobGroupApi } from '@/api/job'
 import type { JobOverviewRow } from '@/api/job'
+import { checkButtonPermission } from '@/utils/permission'
+import JobLogTable from '@/components/job/JobLogTable.vue'
 import '@/styles/job-dashboard.css'
 
-const router = useRouter()
 const loading = ref(false)
 const includeOnce = ref(false)
+const canLog = checkButtonPermission('jobLog', 'job:log:detail')
+
+const logDrawerVisible = ref(false)
+const logDrawerRow = ref<JobOverviewRow | null>(null)
+const logDrawerKey = ref(0)
 
 const overview = reactive<{
   job: { total: number; running: number; stopped: number; onceCount: number }
@@ -169,9 +211,17 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 const formatTime = (v?: number | string) => {
   if (v === undefined || v === null || v === '') return '—'
-  const d = typeof v === 'number' ? new Date(v) : new Date(String(v).replace(' ', 'T'))
-  if (Number.isNaN(d.getTime())) return String(v)
-  if (typeof v === 'number' && v <= 0) return '—'
+  const raw = String(v).trim()
+  // 平台 Jackson 把 Long 序列化成字符串，triggerNextTime 会是 "1798573200000" 这种毫秒时间戳
+  if (/^\d{10,}$/.test(raw)) {
+    const ms = Number(raw)
+    if (ms <= 0) return '—'
+    const d = new Date(ms)
+    if (Number.isNaN(d.getTime())) return raw
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  }
+  const d = new Date(raw.replace(' ', 'T'))
+  if (Number.isNaN(d.getTime())) return raw
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
@@ -180,6 +230,13 @@ const formatDuration = (sec?: number) => {
   if (sec < 60) return `${sec}s`
   const m = Math.floor(sec / 60)
   return `${m}m${pad(sec % 60)}s`
+}
+
+/** 表格里用的短格式「12-30 03:40」，避免 19 位时间在窄列里被挤成两行；完整时间走 tooltip */
+const formatShort = (v?: number | string) => {
+  const full = formatTime(v)
+  if (full === '—' || full.length < 16) return full
+  return full.slice(5, 16)
 }
 
 const loadOverview = async () => {
@@ -213,12 +270,10 @@ const loadAll = async () => {
   }
 }
 
-const goInfo = (row: JobOverviewRow) => {
-  router.push({ path: '/job/info', query: { jobId: String(row.id) } })
-}
-
-const goLog = (row: JobOverviewRow) => {
-  router.push({ path: '/job/log', query: { jobId: String(row.id) } })
+const openLogDrawer = (row: JobOverviewRow) => {
+  logDrawerRow.value = row
+  logDrawerKey.value += 1
+  logDrawerVisible.value = true
 }
 
 onMounted(async () => {

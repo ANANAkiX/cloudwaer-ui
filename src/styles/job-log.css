@@ -1,0 +1,135 @@
+/* 执行日志：查看器 + 列表（JobLogViewer / JobLogTable 共用，组件内不写 CSS） */
+
+.job-log-table {
+  width: 100%;
+}
+
+.job-log-table .log-pagination {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.job-log-viewer .log-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.job-log-viewer .log-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.job-log-viewer .log-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.job-log-viewer .log-box {
+  height: 460px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--ink) 4%, var(--card));
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 加载态：居中骨架 + 提示，替代孤零零的一行「加载中…」 */
+.job-log-viewer .log-loading {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.job-log-viewer .log-loading .el-skeleton {
+  width: 100%;
+  max-width: 520px;
+}
+
+.job-log-viewer .log-empty-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.job-log-viewer .log-line {
+  display: flex;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.job-log-viewer .log-time {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.job-log-viewer .log-tag {
+  margin-right: 6px;
+  color: var(--el-color-primary);
+}
+
+.job-log-viewer .log-text {
+  white-space: pre;
+}
+
+.job-log-viewer .log-box.is-wrap .log-text {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.job-log-viewer .log-line.sep .log-text,
+.job-log-viewer .log-line.sep .log-tag {
+  color: var(--muted);
+}
+
+.job-log-viewer .lv-error {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
+
+.job-log-viewer .lv-warn {
+  color: var(--el-color-warning);
+  font-weight: 600;
+}
+
+.job-log-viewer .lv-info {
+  color: var(--el-color-success);
+  font-weight: 600;
+}
+
+.job-log-viewer .lv-debug {
+  color: var(--el-color-info);
+}
+
+.job-log-viewer .code-ok {
+  color: var(--el-color-success);
+  font-weight: 600;
+}
+
+.job-log-viewer .code-bad {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
+
+.job-log-viewer .kv {
+  color: var(--el-color-warning);
+}
+
+.job-log-viewer .label {
+  color: var(--el-color-primary);
+}
