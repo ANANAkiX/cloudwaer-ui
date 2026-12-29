@@ -23,6 +23,9 @@
       <el-table v-loading="loading" :data="tableData" border style="width: 100%">
         <el-table-column prop="title" label="流程标题" min-width="180" show-overflow-tooltip />
         <el-table-column prop="defName" label="流程名称" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="category" label="分类" width="100" align="center">
+          <template #default="{ row }">{{ getDictLabel(dicts.workflow_def_category, row.category) }}</template>
+        </el-table-column>
         <el-table-column prop="startUser" label="发起人" width="100" align="center" />
         <el-table-column prop="statusDesc" label="状态" width="90" align="center">
           <template #default="{ row }">
@@ -205,6 +208,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import HistoryTimeline from '@/components/workflow/HistoryTimeline.vue'
 import FormRenderer from '@/components/workflow/FormRenderer.vue'
 import FlowCanvas from '@/components/workflow/FlowCanvas.vue'
+import { useDict } from '@/utils/dict'
 import {
   getWorkflowInstances,
   getWorkflowInstanceDetail,
@@ -230,6 +234,13 @@ interface NodeFormEntry {
 }
 
 const loading = ref(false)
+const { dicts } = useDict(['workflow_def_category'])
+
+function getDictLabel(list: any[] | undefined, value: any): string {
+  if (!list || value === undefined || value === null) return '-'
+  const item = list.find(d => String(d.value) === String(value))
+  return item ? item.label : String(value)
+}
 const tableData = ref<WorkflowInstance[]>([])
 const statusFilter = ref<number | undefined>()
 const keyword = ref('')

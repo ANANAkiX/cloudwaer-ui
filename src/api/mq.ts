@@ -78,6 +78,8 @@ export interface MqQueue {
   type?: string
   durable?: boolean
   auto_delete?: boolean
+  /** 独占队列（Spring 匿名事件通道）：管理插件无法对其 basic.get */
+  exclusive?: boolean
   arguments?: Record<string, any>
   messages?: number
   messages_ready?: number

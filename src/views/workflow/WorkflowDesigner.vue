@@ -13,7 +13,6 @@
             </template>
             <template v-else>
               <el-button type="primary" @click="handleSave"><el-icon><Check /></el-icon> 保存</el-button>
-              <el-button type="success" @click="handlePublish"><el-icon><Upload /></el-icon> 发布</el-button>
             </template>
           </div>
         </div>
@@ -26,7 +25,7 @@
         :closable="false"
         show-icon
         title="历史 / 已发布版本为只读快照"
-        description="不可直接修改；点「另存为新版本」生成草稿继续编辑，或在版本列表对历史版本「恢复」"
+        description="不可直接修改；点「另存为新版本」生成草稿继续编辑，或在列表「历史」抽屉里对该版本「恢复」"
       />
 
       <!-- 三栏布局 -->
@@ -100,12 +99,12 @@
           <template v-else>
             <!-- 未选中节点/连线 = 流程属性检查器 -->
             <div class="panel-title">流程属性</div>
-            <el-form :model="defForm" label-width="70px" size="small">
-              <el-form-item label="标识">
-                <el-input v-model="defForm.defKey" placeholder="唯一标识" />
+            <el-form :model="defForm" label-width="80px" size="small">
+              <el-form-item label="流程标识" required>
+                <el-input v-model="defForm.defKey" placeholder="如 leave_approval" />
               </el-form-item>
-              <el-form-item label="名称">
-                <el-input v-model="defForm.defName" placeholder="流程名称" />
+              <el-form-item label="流程名称" required>
+                <el-input v-model="defForm.defName" placeholder="如 请假申请" />
               </el-form-item>
               <el-form-item label="分类">
                 <DictSelect v-model="defForm.category" type="workflow_def_category" placeholder="选择分类" />
@@ -131,14 +130,13 @@
 import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Check, Upload, Delete } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import FlowCanvas from '@/components/workflow/FlowCanvas.vue'
 import NodeConfig from '@/components/workflow/NodeConfig.vue'
 import DictSelect from '@/components/DictSelect.vue'
 import {
   getWorkflowDefDetail,
   saveWorkflowDef,
-  publishWorkflowDef,
   getWorkflowForms,
   type WorkflowNode,
   type WorkflowEdge,
@@ -150,6 +148,8 @@ const props = defineProps<{
   defId?: string | number | null
   /** 嵌入弹窗模式：隐藏自身标题（弹窗已有标题，避免双层壳） */
   embedded?: boolean
+  /** 强制只读（历史版本「查看」用；已发布模型本身可编辑，保存时会转存为草稿） */
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -282,8 +282,9 @@ async function loadDef(id: string) {
       Object.assign(defForm, def)
       nodes.value = def.nodes || []
       edges.value = def.edges || []
-      // 非草稿版本只读（已发布/已归档/已下线）
-      readonly.value = def.defStatus !== undefined && def.defStatus !== null && def.defStatus !== 0
+      // 只读：外部强制只读，或该行是历史版本（已归档/已下线）
+      // 已发布(1)与草稿(0)可编辑 —— 对已发布模型保存时后端会转存为新草稿
+      readonly.value = props.readOnly === true || def.defStatus === 2 || def.defStatus === 3
     }
   } catch (e: any) {
     ElMessage.error('加载流程定义失败')
@@ -462,7 +463,9 @@ async function handleSave() {
       edges: edges.value
     }
     await saveWorkflowDef(data)
-    ElMessage.success('保存成功')
+    // 对已发布 / 历史模型保存时，后端会转存为一条新草稿（规则2）
+    const fromPublished = defForm.defStatus !== undefined && defForm.defStatus !== null && defForm.defStatus !== 0
+    ElMessage.success(fromPublished ? '已转存为新草稿（来源：新修改），发布后才会生效' : '保存成功')
     emit('close', true)
   } catch (e: any) {
     ElMessage.error(e.message || '保存失败')
@@ -486,18 +489,6 @@ async function handleSaveAsNew() {
   } catch (e: any) {
     ElMessage.error(e.message || '保存失败')
   }
-}
-
-async function handlePublish() {
-  if (!defForm.id) {
-    ElMessage.warning('请先保存后再发布')
-    return
-  }
-  try {
-    await ElMessageBox.confirm('确认发布该流程定义？', '发布确认', { type: 'warning' })
-    await publishWorkflowDef(defForm.id as string | number)
-    ElMessage.success('发布成功')
-  } catch { /* ignore */ }
 }
 
 function goBack() {

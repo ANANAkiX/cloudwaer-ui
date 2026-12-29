@@ -51,6 +51,10 @@ export interface WorkflowDef {
   draftId?: string | number
   /** 未发布草稿版本号 */
   draftVersion?: number
+  /** 该流程的草稿条数 */
+  draftCount?: number
+  /** 来源 new新建 / modified已发布模型修改后另存 / history历史版本恢复 */
+  source?: string
   nodes?: WorkflowNode[]
   edges?: WorkflowEdge[]
   createTime?: string
@@ -65,6 +69,8 @@ export interface WorkflowInstance {
   defKey: string
   defVersion?: number
   defName?: string
+  /** 流程分类（取该 defKey 当前已发布定义的 category） */
+  category?: string
   businessKey?: string
   title?: string
   formJson?: string
@@ -172,8 +178,13 @@ export function getWorkflowDefDetail(id: string | number) {
   return request.get<WorkflowDef>('/workflow/definition/detail', { params: { id } })
 }
 
-export function getWorkflowDefVersions(defKey: string) {
-  return request.get<WorkflowDef[]>('/workflow/definition/versions', { params: { defKey } })
+export function getWorkflowDefHistory(defKey: string) {
+  return request.get<WorkflowDef[]>('/workflow/definition/history', { params: { defKey } })
+}
+
+/** 该流程的全部草稿（未发布），按更新时间倒序 */
+export function getWorkflowDefDrafts(defKey: string) {
+  return request.get<WorkflowDef[]>('/workflow/definition/drafts', { params: { defKey } })
 }
 
 export function saveWorkflowDef(data: WorkflowDef) {

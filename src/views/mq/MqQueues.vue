@@ -165,7 +165,15 @@
 
           <!-- 消息浏览 -->
           <el-tab-pane label="消息" name="messages">
-            <div class="msg-toolbar">
+            <el-alert
+              v-if="current.exclusive"
+              type="info"
+              :closable="false"
+              show-icon
+              title="该队列为服务内部事件通道（匿名独占队列），RabbitMQ 不支持对其拉取消息"
+              style="margin-bottom: 14px"
+            />
+            <div class="msg-toolbar" v-if="!current.exclusive">
               <el-input-number v-model="msgCount" :min="1" :max="100" size="small" style="width: 110px" />
               <el-select v-model="msgMode" size="small" style="width: 220px">
                 <el-option label="查看并回队（不丢消息）" value="requeue" />
