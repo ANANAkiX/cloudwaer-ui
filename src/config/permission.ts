@@ -369,12 +369,17 @@ export const ButtonPermissionConfig: Record<string, PermissionConfig[]> = {
 
   // MQ 连接配置
   'mqConfig': [
-    { permissionCode: 'admin:mq-config:view', visible: true },
-    { permissionCode: 'admin:mq-config:add', visible: true },
-    { permissionCode: 'admin:mq-config:edit', visible: true },
-    { permissionCode: 'admin:mq-config:delete', visible: true },
-    { permissionCode: 'admin:mq-config:activate', visible: true },
-    { permissionCode: 'admin:mq-config:test', visible: true }
+    { permissionCode: 'mq:config:view', visible: true },
+    { permissionCode: 'mq:config:add', visible: true },
+    { permissionCode: 'mq:config:edit', visible: true },
+    { permissionCode: 'mq:config:delete', visible: true },
+    { permissionCode: 'mq:config:activate', visible: true },
+    { permissionCode: 'mq:config:test', visible: true }
+  ],
+
+  // MQ 消息日志（发送/消费/执行）
+  'mqLog': [
+    { permissionCode: 'mq:log:view', visible: true }
   ],
 
   // Sentinel - 机器列表

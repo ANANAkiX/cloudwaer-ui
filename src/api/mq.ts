@@ -7,7 +7,7 @@ import { useUserStore } from '@/stores/user'
  */
 
 const mqRequest: AxiosInstance = axios.create({
-  baseURL: '/api/admin/mq',
+  baseURL: '/api/mq',
   timeout: 30000
 })
 
